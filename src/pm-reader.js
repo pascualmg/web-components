@@ -12,6 +12,8 @@
 //   wpm        palabras por minuto para el tiempo de lectura (220)
 //   no-toc     sin índice · no-progress sin barra · no-copy sin botones de copiar
 //   min-headings  títulos mínimos para mostrar índice (3)
+//   headings   selector de los títulos del índice ("h2, h3"; p. ej. "h1, h2" si el contenido
+//              usa h1 para las secciones, como el HTML que genera pandoc desde org)
 //
 // Partes: ::part(meta) ::part(toc) ::part(progress)
 // Toca el artículo (light DOM) solo para añadir ids, anclas y botones; los estilos de esos
@@ -27,8 +29,8 @@ function adoptDocSheet() {
     docSheetReady = true;
     document.adoptedStyleSheets = [...document.adoptedStyleSheets, sheet(`
         .pm-anchor { margin-left: .4em; opacity: 0; text-decoration: none; color: var(--pm-muted); font-weight: 400; transition: opacity .15s; }
-        :is(h2, h3):hover > .pm-anchor, .pm-anchor:focus { opacity: 1; }
-        :is(h2, h3)[id] { scroll-margin-top: 80px; }
+        :is(h1, h2, h3, h4):hover > .pm-anchor, .pm-anchor:focus { opacity: 1; }
+        :is(h1, h2, h3, h4)[id] { scroll-margin-top: 80px; }
         .pm-code { position: relative; }
         .pm-copy {
             position: absolute; top: 8px; right: 8px; z-index: 1;
@@ -53,7 +55,7 @@ export class PmReader extends PmElement {
         details.toc { margin-top: 10px; border: 1px solid var(--pm-border); border-radius: 10px; padding: 8px 14px; background: var(--pm-surface); }
         details.toc summary { cursor: pointer; font-weight: 600; color: var(--pm-strong); }
         nav ol { list-style: none; margin-top: 8px; display: grid; gap: 4px; }
-        nav li.h3 { padding-left: 14px; font-size: .92em; }
+        nav li.sub { padding-left: 14px; font-size: .92em; }
         nav a { color: var(--pm-text); display: block; padding: 2px 0 2px 10px; border-left: 2px solid transparent; line-height: 1.35; }
         nav a:hover { color: var(--pm-strong); text-decoration: none; }
         nav a.on { color: var(--pm-accent); border-left-color: var(--pm-accent); }
@@ -85,7 +87,8 @@ export class PmReader extends PmElement {
         const words = (target.innerText || target.textContent || '').trim().split(/\s+/).length;
         const minutes = Math.max(1, Math.round(words / (Number(this.getAttribute('wpm')) || 220)));
 
-        const heads = [...target.querySelectorAll('h2, h3')];
+        const heads = [...target.querySelectorAll(this.getAttribute('headings') || 'h2, h3')];
+        const top = Math.min(...heads.map(h => Number(h.tagName[1])));
         const used = new Set();
         heads.forEach(h => {
             if (!h.id) {
@@ -105,7 +108,7 @@ export class PmReader extends PmElement {
         });
 
         const showToc = !this.hasAttribute('no-toc') && heads.length >= (Number(this.getAttribute('min-headings')) || 3);
-        const list = showToc ? `<ol>${heads.map(h => `<li class="${h.tagName.toLowerCase()}"><a href="#${esc(h.id)}">${esc(h.firstChild?.textContent?.trim() || h.textContent)}</a></li>`).join('')}</ol>` : '';
+        const list = showToc ? `<ol>${heads.map(h => `<li class="${Number(h.tagName[1]) > top ? 'sub' : ''}"><a href="#${esc(h.id)}">${esc(h.firstChild?.textContent?.trim() || h.textContent)}</a></li>`).join('')}</ol>` : '';
         this.shadowRoot.innerHTML = `
             <div class="meta" part="meta">⏱ ${minutes} min de lectura · ${words.toLocaleString('es-ES')} palabras</div>
             ${showToc ? `<details class="toc" part="toc"><summary>Índice</summary><nav aria-label="Índice">${list}</nav></details>
