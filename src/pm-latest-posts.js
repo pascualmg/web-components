@@ -4,7 +4,8 @@
 //
 // Atributos:
 //   src        API del blog (https://pascualmg.dev/post). Debe aceptar ?limit= y ?author=
-//              y devolver [{ headline, author, datePublished, url }]
+//              y devolver [{ headline, author, datePublished, url, comments? }]
+//              (si trae `comments`, se muestra: sirve para la vista "lo más comentado")
 //   limit      cuántos (3)
 //   author     solo los de este autor (todos)
 //   heading    título encima (sin título si no está)
@@ -70,7 +71,7 @@ export class PmLatestPosts extends PmElement {
             <ol part="list">${posts.slice(0, limit).map(p => `
                 <li><a class="item" part="item" href="${esc(p.url)}">
                     <span class="title">${esc(p.headline)}</span>
-                    <span class="meta">${esc(p.author)} · ${esc(fecha(p.datePublished))}</span>
+                    <span class="meta">${esc(p.author)} · ${esc(fecha(p.datePublished))}${Number.isFinite(p.comments) ? ` · 💬 ${p.comments}` : ''}</span>
                     <span class="more">Leer →</span>
                 </a></li>`).join('')}
             </ol>`;
