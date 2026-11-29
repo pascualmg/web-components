@@ -27,10 +27,10 @@ export const stories = [
         about: 'Un río de caras flotando. Al pasar por una, su nombre y su frase.',
         attrs: { heading: 'Hall of the fame', height: '220', speed: '48', direction: 'rtl' },
         data: [
-            { nombre: 'Ada Lovelace', frase: 'El primer programa de la historia', voto: 8 },
-            { nombre: 'Alan Turing', frase: 'Todo es computable (casi)', voto: 7 },
-            { nombre: 'Grace Hopper', frase: 'Es más fácil pedir perdón que permiso', voto: 6 },
-            { nombre: 'Linus Torvalds', frase: 'Talk is cheap. Show me the code', voto: 5 },
+            { github: 'torvalds', voto: 8 },
+            { github: 'gvanrossum', voto: 7 },
+            { nombre: 'Ada Lovelace', frase: 'El primer programa de la historia', voto: 6 },
+            { nombre: 'Grace Hopper', frase: 'Es más fácil pedir perdón que permiso', voto: 5 },
         ],
     },
     {

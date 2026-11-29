@@ -2,10 +2,17 @@
 // Un río de caras flotando: la gente que te ha hecho mejor, el equipo, quien sea.
 // También acepta los datos por propiedad: el.data = [{ nombre, frase, ... }]
 //
-// Datos (src): [{ nombre, frase, linkedin, foto, voto }]
+// Datos (src): [{ nombre, frase, linkedin, foto, voto, github, gravatar }]
 //   voto (1-10, por defecto 5): prioridad interna, no se muestra. Más voto = sale más a menudo
 //   (con 10 sale el doble que con 5) y su cara es algo más grande.
-//   Sin foto se pintan sus iniciales.
+//   github   usuario de GitHub. Foto = github.com/<usuario>.png (pública, sin API). Si faltan
+//            nombre o frase se completan desde api.github.com/users/<usuario> (name; bio o
+//            company como frase). Límite de 60 peticiones/hora sin token: una sola petición por
+//            persona y se cachea en sessionStorage; si falla, se sigue sin esos datos.
+//   gravatar HASH SHA-256 del email (NUNCA el email: el JSON es público). Foto = gravatar.com/avatar.
+//   Prioridad de la foto: foto > github > gravatar > iniciales. Lo escrito a mano gana siempre a lo
+//   automático, y si una imagen falla al cargar se pasa a la siguiente fuente.
+//   El enlace de la cara es linkedin; si no hay, el perfil de GitHub (si hay github).
 //
 // Atributos (todos opcionales; se pueden cambiar en vivo):
 //   src        URL del JSON (o usa la propiedad data)
@@ -31,6 +38,42 @@ const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<'
 const voto = (p) => Math.min(10, Math.max(1, Number(p.voto) || 5));
 const azar = (a, b) => a + Math.random() * (b - a);
 const num = (v, d, min = 0) => { if (v === null || v === '') return d; const n = Number(v); return Number.isFinite(n) && n >= min ? n : d; };
+
+const usuarioGh = (p) => String(p.github || '').trim().replace(/^@/, '');
+const hashGr = (p) => String(p.gravatar || '').trim().toLowerCase();
+const enlace = (p) => p.linkedin || (usuarioGh(p) ? `https://github.com/${encodeURIComponent(usuarioGh(p))}` : '');
+
+// Fuentes de foto por orden de prioridad, al tamaño pedido (x2 para pantallas densas).
+function fotos(p, t) {
+    const px = Math.ceil(t * 2);
+    const lista = [];
+    if (p.foto) lista.push(p.foto);
+    if (usuarioGh(p)) lista.push(`https://github.com/${encodeURIComponent(usuarioGh(p))}.png?size=${px}`);
+    if (/^[a-f0-9]{64}$/.test(hashGr(p))) lista.push(`https://gravatar.com/avatar/${hashGr(p)}?s=${px}&d=404`);
+    return lista;
+}
+
+// Completa nombre y frase desde la API pública de GitHub. Una petición por persona (caché en
+// sessionStorage + promesas compartidas). Si falla o hay rate limit, no pasa nada.
+const peticiones = new Map();
+function datosGithub(usuario) {
+    if (peticiones.has(usuario)) return peticiones.get(usuario);
+    const clave = 'ce-faces:gh:' + usuario.toLowerCase();
+    let hecha;
+    try { const c = sessionStorage.getItem(clave); if (c) hecha = Promise.resolve(JSON.parse(c)); } catch (e) { /* sin storage */ }
+    if (!hecha) {
+        hecha = fetch(`https://api.github.com/users/${encodeURIComponent(usuario)}`)
+            .then(r => (r.ok ? r.json() : null))
+            .then(j => {
+                const d = j ? { name: j.name || '', frase: j.bio || j.company || '' } : null;
+                if (d) { try { sessionStorage.setItem(clave, JSON.stringify(d)); } catch (e) { /* lleno o bloqueado */ } }
+                return d;
+            })
+            .catch(() => null);
+    }
+    peticiones.set(usuario, hecha);
+    return hecha;
+}
 
 export class CeFaces extends HTMLElement {
     static get observedAttributes() { return ['direction', 'speed', 'size', 'width', 'height', 'lanes', 'interval', 'bob', 'heading']; }
@@ -79,13 +122,30 @@ export class CeFaces extends HTMLElement {
             if (!src) return;
             try { datos = await fetch(src).then(r => r.json()); } catch (e) { return; } // sin datos no se pinta nada
         }
-        this.gente = datos.map((p, i) => ({ ...p, color: p.color || COLORES[i % COLORES.length] }));
+        this.gente = datos.map((p, i) => ({ ...p, nombre: p.nombre || usuarioGh(p) || '?', color: p.color || COLORES[i % COLORES.length] }));
         if (!this.gente.length) return;
+        this.completar();
         this.render();
         this.attributeChangedCallback();
         if (matchMedia('(prefers-reduced-motion: reduce)').matches) return this.estatico();
         this.arrancar();
     }
+
+    // Completa en segundo plano lo que falte (lo escrito a mano manda). No bloquea el pintado.
+    completar() {
+        for (const p of this.gente) {
+            const u = usuarioGh(p);
+            if (!u) continue;
+            const falta = !(this._manual(p, 'nombre')) || !p.frase;
+            if (!falta) continue;
+            datosGithub(u).then(d => {
+                if (!d) return;
+                if (!this._manual(p, 'nombre') && d.name) p.nombre = d.name;
+                if (!p.frase && d.frase) p.frase = d.frase;
+            });
+        }
+    }
+    _manual(p, k) { return k === 'nombre' ? p.nombre && p.nombre !== usuarioGh(p) : p[k]; }
 
     // Datos por propiedad. Si ya estaba montado, se vuelve a montar con la gente nueva.
     set data(arr) {
@@ -112,16 +172,32 @@ export class CeFaces extends HTMLElement {
     }
 
     nodo(p) {
-        const el = document.createElement(p.linkedin ? 'a' : 'div');
+        const url = enlace(p);
+        const el = document.createElement(url ? 'a' : 'div');
         el.className = 'cara';
         el.tabIndex = 0;
-        if (p.linkedin) { el.href = p.linkedin; el.target = '_blank'; el.rel = 'noopener'; }
-        el.setAttribute('aria-label', `${p.nombre}${p.frase ? ': ' + p.frase : ''}`);
+        if (url) { el.href = url; el.target = '_blank'; el.rel = 'noopener'; }
         const t = this.cfg.size + voto(p) * 3;
         el.style.cssText = `--c:${p.color};--t:${t}px`;
-        el.innerHTML = p.foto
-            ? `<img src="${esc(p.foto)}" alt="" loading="lazy">`
-            : `<span class="ini">${esc(iniciales(p.nombre))}</span>`;
+        // aria-label se calcula al enfocar: nombre y frase pueden llegar después desde GitHub
+        const etiqueta = () => el.setAttribute('aria-label', `${p.nombre}${p.frase ? ': ' + p.frase : ''}`);
+        etiqueta();
+        const ini = () => { el.innerHTML = `<span class="ini">${esc(iniciales(p.nombre))}</span>`; };
+        const fuentes = fotos(p, t);
+        const siguiente = () => {
+            const f = fuentes.shift();
+            if (!f) return ini();
+            const img = new Image();
+            img.alt = '';
+            img.decoding = 'async';
+            img.referrerPolicy = 'no-referrer';
+            img.addEventListener('error', siguiente, { once: true });
+            img.src = f;
+            el.replaceChildren(img);
+        };
+        if (fuentes.length) siguiente(); else ini();
+        el.addEventListener('focus', etiqueta);
+        el.addEventListener('mouseenter', etiqueta);
         el.addEventListener('mouseenter', () => this.mostrar(p));
         el.addEventListener('focus', () => this.mostrar(p));
         return { el, t };
