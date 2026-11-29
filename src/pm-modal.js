@@ -24,6 +24,7 @@ export class PmModal extends PmElement {
     static styles = sheet(`
         :host { display: inline-block; }
         dialog {
+            margin: auto;   /* la hoja base pone margin:0 a todo; el <dialog> necesita auto para centrarse */
             width: min(760px, calc(100vw - 32px)); max-height: calc(100dvh - 48px);
             padding: 0; border: 1px solid var(--pm-border); border-radius: var(--pm-radius);
             background: var(--pm-bg); color: var(--pm-text);
