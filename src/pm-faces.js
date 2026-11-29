@@ -85,7 +85,6 @@ export class PmFaces extends HTMLElement {
         this.caras = [];
         this.parado = false;
         this.visible = true;
-        this.ultima = -1;
         this.siguienteCarril = 0;
         this.leer();
     }
@@ -159,16 +158,18 @@ export class PmFaces extends HTMLElement {
         this.io?.disconnect();
     }
 
-    // Elección ponderada por voto, sin repetir la misma persona dos veces seguidas.
+    // Elección ponderada por voto entre las personas que NO están ya en el río.
+    // Si están todas en pantalla devuelve null (no se suelta ninguna en este tick).
     elegir() {
-        const pool = this.gente.map((p, i) => ({ p, i })).filter(x => this.gente.length < 2 || x.i !== this.ultima);
-        let r = Math.random() * pool.reduce((s, x) => s + voto(x.p), 0);
-        for (const x of pool) {
-            r -= voto(x.p);
-            if (r <= 0) { this.ultima = x.i; return x.p; }
+        const enPantalla = new Set(this.caras.map(c => c.p));
+        const pool = this.gente.filter(p => !enPantalla.has(p));
+        if (!pool.length) return null;
+        let r = Math.random() * pool.reduce((s, p) => s + voto(p), 0);
+        for (const p of pool) {
+            r -= voto(p);
+            if (r <= 0) return p;
         }
-        this.ultima = pool[0].i;
-        return pool[0].p;
+        return pool[pool.length - 1];
     }
 
     nodo(p) {
@@ -206,26 +207,28 @@ export class PmFaces extends HTMLElement {
     // d = distancia recorrida en el sentido del flujo; así el sentido se puede cambiar en vivo.
     soltar(d) {
         const p = this.elegir();
+        if (!p) return false;
         const { el, t } = this.nodo(p);
         const carriles = this.cfg.lanes;
         const carril = this.siguienteCarril % carriles;
         this.siguienteCarril = carriles > 1 ? (carril + 1 + Math.floor(Math.random() * (carriles - 1))) % carriles : 0;
         this.rio.appendChild(el);
         this.caras.push({
-            el, t, carril,
+            el, t, carril, p,
             d: d ?? -t - 10,
             v: azar(0.8, 1.2),                 // multiplicador sobre speed
             amp: azar(0.6, 1.3),               // multiplicador sobre bob
             fase: azar(0, Math.PI * 2),
             ritmo: azar(0.7, 1.3),             // rad/s de la flotación
         });
+        return true;
     }
 
     arrancar() {
         const ancho = this.rio.clientWidth || 600;
         // Para que no arranque vacío: unas cuantas ya repartidas por el río.
         const n = Math.max(3, Math.round(ancho / 160));
-        for (let k = 0; k < n; k++) this.soltar((k + Math.random() * 0.6) * (ancho / n));
+        for (let k = 0; k < n && k < this.gente.length; k++) this.soltar((k + Math.random() * 0.6) * (ancho / n));
 
         this.io = new IntersectionObserver(([e]) => { this.visible = e.isIntersecting; });
         this.io.observe(this);
