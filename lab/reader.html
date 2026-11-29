@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>pm-reader · demo</title>
+<style>
+  body { margin: 0; background: var(--pm-bg, #292b2e); color: var(--pm-text, #b2b2b2); font: 17px/1.7 system-ui, sans-serif; }
+  main { max-width: 720px; margin: 0 auto; padding: 40px 20px 200px; }
+  h1, h2, h3 { color: var(--pm-strong, #e3dedd); }
+  pre { background: #100a14; color: #86dc2f; padding: 16px; border-radius: 10px; overflow: auto; }
+</style>
+<script type="module" src="../src/pm-reader.js"></script>
+<script type="module" src="../src/pm-share.js"></script>
+</head>
+<body>
+<main>
+  <h1>Demo de pm-reader</h1>
+  <pm-reader for="article"></pm-reader>
+  <article>
+    <p>Un artículo de ejemplo para ver la barra de progreso, el índice, las anclas y el botón de copiar en el código.</p>
+    <h2>Primera parte</h2><p>Lorem ipsum dolor sit amet. Texto de relleno para que haya scroll. </p><p>Más texto de relleno para que haya scroll y se mueva la barra.</p>
+    <pre><code>nix run .#dev -- full</code></pre>
+    <h3>Un detalle</h3><p>Texto de relleno. Texto de relleno. Texto de relleno.</p>
+    <h2>Segunda parte</h2><p>Texto de relleno. Texto de relleno. Texto de relleno. Texto de relleno.</p>
+    <h2>Tercera parte</h2><p>Texto de relleno. Texto de relleno. Texto de relleno.</p>
+  </article>
+  <pm-share url="https://pascualmg.dev/" text="pm-reader demo"></pm-share>
+</main>
+</body>
+</html>

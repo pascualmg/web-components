@@ -52,4 +52,10 @@ export const stories = [
         about: 'Chat en tiempo real por WebSocket. Aquí, en línea y contra el servidor público de demo.',
         attrs: { url: 'wss://ws.pascualmg.dev/', heading: 'Chat', placeholder: 'Escribe un mensaje...', name: '', floating: false },
     },
+    {
+        tag: 'pm-share',
+        file: 'pm-share.js',
+        about: 'Botones para compartir (LinkedIn, X, WhatsApp, correo, copiar y la hoja nativa del móvil).',
+        attrs: { url: 'https://pascualmg.dev/blog/pascual/cqrs-sin-humo-con-un-ejemplo-real-en-cohete', text: 'CQRS sin humo', heading: 'Comparte este post' },
+    },
 ];

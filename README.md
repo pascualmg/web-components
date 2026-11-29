@@ -31,6 +31,8 @@ Para producción, fija una versión en vez de `@main` (por ejemplo `@v0.1.0`).
 | `<pm-faces>` | Un río de caras flotando, con nombre y frase al pasar por encima. |
 | `<pm-modal>` | Botón que abre un `<dialog>` nativo. |
 | `<pm-chat>` | Chat en tiempo real por WebSocket, en línea o flotante y arrastrable, con nombre editable. |
+| `<pm-reader>` | Herramientas de lectura para un artículo: tiempo de lectura, barra de progreso, índice, anclas y copiar código. Demo: `lab/reader.html`. |
+| `<pm-share>` | Botones para compartir (LinkedIn, X, WhatsApp, correo, copiar, hoja nativa). |
 | `<pm-theme-toggle>` | Botón que rota entre temas y recuerda el elegido. |
 
 Cada fichero de `src/` explica en su cabecera sus atributos, propiedades y partes.
