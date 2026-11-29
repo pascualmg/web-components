@@ -23,7 +23,7 @@ export class PmRepos extends PmElement {
 
     static styles = sheet(`
         h2 { font-size: 20px; margin-bottom: 14px; }
-        .grid { display: grid; gap: 12px; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); }
+        .grid { display: grid; gap: 12px; grid-template-columns: repeat(auto-fill, minmax(min(250px, 100%), 1fr)); }
         a.card {
             display: flex; flex-direction: column; gap: 8px; height: 100%;
             padding: 16px 18px; border-radius: var(--pm-radius);
@@ -32,7 +32,8 @@ export class PmRepos extends PmElement {
         }
         a.card:hover { text-decoration: none; transform: translateY(-3px); border-color: var(--pm-accent); }
         .name { font: 700 15px var(--pm-mono); color: var(--pm-strong); word-break: break-word; }
-        .desc { font-size: 14px; line-height: 1.45; }
+        .desc { font-size: 14px; line-height: 1.45; overflow-wrap: anywhere; }
+        a.card { min-width: 0; }
         .meta { margin-top: auto; display: flex; flex-wrap: wrap; gap: 12px; font: 12px var(--pm-mono); color: var(--pm-muted); }
         .dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 5px; vertical-align: -1px; }
         .status { color: var(--pm-muted); }
