@@ -10,3 +10,4 @@ export { PmChat } from './pm-chat.js';
 export { PmThemeToggle } from './pm-theme-toggle.js';
 export { PmReader } from './pm-reader.js';
 export { PmShare } from './pm-share.js';
+export { PmRepos } from './pm-repos.js';

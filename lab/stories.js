@@ -58,4 +58,10 @@ export const stories = [
         about: 'Botones para compartir (LinkedIn, X, WhatsApp, correo, copiar y la hoja nativa del móvil).',
         attrs: { url: 'https://pascualmg.dev/blog/pascual/cqrs-sin-humo-con-un-ejemplo-real-en-cohete', text: 'CQRS sin humo', heading: 'Comparte este post' },
     },
+    {
+        tag: 'pm-repos',
+        file: 'pm-repos.js',
+        about: 'Repos públicos de GitHub en tarjetas. Con only= los eliges y ordenas a mano.',
+        attrs: { user: 'pascualmg', limit: '6', only: 'cohete,cohete-framework,symfony-command-ui,web-components,claude-doom,zellij-pro', heading: 'En GitHub' },
+    },
 ];
