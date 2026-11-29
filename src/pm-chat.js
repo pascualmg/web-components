@@ -10,7 +10,9 @@
 //
 // Contrato del servidor:
 //   cliente -> servidor   JSON { name, msg }  (texto plano también vale: cuenta como "Anónimo")
-//   servidor -> cliente   JSON { msg, uuid, at (ISO8601), name?, history? }
+//   servidor -> cliente   JSON { msg, uuid, at (ISO8601), name?, history?, system?, url? }
+//   system:true = aviso del propio servidor (p. ej. un evento de dominio: "se ha publicado un post").
+//   Se pinta centrado y, si trae url http(s), como enlace.
 //                         (sin name, mensajes viejos: se muestra "Anónimo")
 //   Al conectar llegan los últimos mensajes con history:true. Al que envía NO se le
 //   devuelve su propio mensaje: se pinta en local como propio.
@@ -30,7 +32,7 @@
 // Nombre: botón en la barra ("👤 Anónimo"); al pulsarlo se edita en línea (Enter guarda,
 // Esc cancela). Se recuerda en localStorage['pm-chat-name'].
 // Partes: ::part(bar) ::part(name) ::part(author) ::part(messages) ::part(message) ::part(input) ::part(bubble)
-// Además cada mensaje lleva part="own" o "history" según el caso (p. ej. ::part(message own)).
+// Además cada mensaje lleva part="own", "history" o "system" según el caso (p. ej. ::part(message system)).
 // Tokens: --pm-bg --pm-surface --pm-text --pm-strong --pm-muted --pm-border --pm-accent
 //         --pm-on-accent --pm-radius --pm-font
 // Seguridad: todo lo que viene del servidor se pinta con textContent, nunca innerHTML.
@@ -42,6 +44,8 @@ const MAX_LEN = 1000;
 const MAX_NAME = 30;
 const ANON = 'Anónimo';
 const KEY = 'pm-chat-name';
+// Solo enlaces http(s): nada de javascript: ni data: aunque los mande el servidor.
+const safeUrl = (u) => { try { const x = new URL(u); return /^https?:$/.test(x.protocol) ? x.href : ''; } catch { return ''; } };
 const clean = (v) => String(v ?? '').trim().slice(0, MAX_NAME) || ANON;
 const MAX_MESSAGES = 300;   // el DOM no crece sin fin
 
@@ -88,6 +92,8 @@ export class PmChat extends PmElement {
         .messages { flex: 1; overflow-y: auto; padding: 12px 14px; display: flex; flex-direction: column; gap: 6px; }
         .msg { max-width: 85%; padding: 7px 11px; border-radius: 10px; background: var(--pm-surface); font-size: 14px; line-height: 1.4; overflow-wrap: anywhere; white-space: pre-wrap; }
         .msg.history { opacity: .6; }
+        .msg.system { align-self: center; max-width: 92%; text-align: center; font-size: 13px; background: transparent; border: 1px dashed var(--pm-border); color: var(--pm-text); }
+        .msg.system a { color: var(--pm-accent); font-weight: 600; }
         .msg.own { align-self: flex-end; background: color-mix(in srgb, var(--pm-accent) 22%, var(--pm-surface)); color: var(--pm-strong); }
         .time { display: block; font-size: 10px; color: var(--pm-muted); margin-top: 2px; text-align: right; }
         .send { padding: 10px; border-top: 1px solid var(--pm-border); background: var(--pm-surface); }
@@ -218,7 +224,7 @@ export class PmChat extends PmElement {
         let data;
         try { data = JSON.parse(raw); } catch { return; }
         if (!data || typeof data.msg !== 'string') return;
-        this.#add({ name: clean(data.name), msg: data.msg, uuid: data.uuid ?? '', at: data.at ?? '', history: data.history === true, own: false });
+        this.#add({ name: clean(data.name), msg: data.msg, uuid: data.uuid ?? '', at: data.at ?? '', history: data.history === true, own: false, system: data.system === true, url: safeUrl(data.url) });
     }
 
     #submit() {
@@ -232,16 +238,24 @@ export class PmChat extends PmElement {
         const list = this.els.list;
         const stick = list.scrollHeight - list.scrollTop - list.clientHeight < 60 || m.own;
         const div = document.createElement('div');
-        div.className = 'msg' + (m.own ? ' own' : '') + (m.history ? ' history' : '');
-        div.setAttribute('part', 'message' + (m.own ? ' own' : '') + (m.history ? ' history' : ''));
-        if (!m.own) {
+        const kind = (m.own ? ' own' : '') + (m.history ? ' history' : '') + (m.system ? ' system' : '');
+        div.className = 'msg' + kind;
+        div.setAttribute('part', 'message' + kind);
+        if (!m.own && !m.system) {
             const who = document.createElement('span');
             who.className = 'author';
             who.setAttribute('part', 'author');
             who.textContent = m.name;
             div.append(who);
         }
-        div.append(document.createTextNode(m.msg));
+        if (m.system && m.url) {
+            const a = document.createElement('a');
+            a.href = m.url;            // ya filtrada por safeUrl: solo http(s)
+            a.textContent = m.msg;
+            div.append(a);
+        } else {
+            div.append(document.createTextNode(m.msg));
+        }
         const t = this.#time(m.at);
         if (t) {
             const time = document.createElement('time');
