@@ -20,6 +20,11 @@
     main { padding: 18px; display: grid; gap: 18px; align-content: start; }
     h2 { margin: 0; color: var(--ce-strong); font-size: 22px; }
     .about { margin: 4px 0 0; color: var(--ce-muted); }
+    #stage, .cat-item .cat-stage { margin-inline: auto; width: 100%; max-width: var(--lab-vw, none); }
+    .cat-item { display: grid; gap: 8px; margin-bottom: 36px; }
+    .cat-item h3 { margin: 0; color: var(--ce-strong); font-size: 16px; }
+    .cat-item .cat-stage { padding: 28px; border: 2px dashed var(--ce-border); }
+    #catalog { display: grid; }
     #stage { padding: 28px; border: 2px dashed var(--ce-border); border-radius: 4px; min-height: 140px; }
     .panes { display: grid; gap: 18px; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); }
     fieldset { border: 2px solid var(--ce-border); padding: 12px; margin: 0; min-width: 0; }
@@ -40,6 +45,7 @@
     <span class="muted">Web Components sin framework. Pruébalos, cámbialos, píntalos.</span>
     <span class="sp"></span>
     <label class="row" style="margin:0">tema <select id="theme"></select></label>
+    <label class="row" style="margin:0">pantalla <select id="viewport"><option value="">ancha</option><option value="768px">tablet</option><option value="390px">móvil</option></select></label>
     <a href="https://github.com/pascualmg/cohete-elements">GitHub</a>
 </header>
 <div class="layout">
@@ -47,6 +53,7 @@
     <main>
         <div><h2 id="title"></h2><p class="about" id="about"></p></div>
         <div id="stage"></div>
+        <div id="catalog" hidden></div>
         <div class="panes">
             <fieldset><legend>Atributos</legend><div id="attrs"></div>
                 <label id="slot-wrap">contenido (HTML)<textarea id="slot"></textarea></label>

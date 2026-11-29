@@ -22,7 +22,40 @@ sel.addEventListener('change', () => { applyTheme(sel.value); store.set('ce-lab-
 addEventListener('ce-theme-change', (e) => { sel.value = e.detail.theme; });
 
 // Navegación por hash: #ce-card
-$('nav').innerHTML = stories.map(s => `<a href="#${s.tag}">&lt;${s.tag}&gt;</a>`).join('');
+$('nav').innerHTML = `<a href="#catalogo">🖼️ Catálogo</a>` + stories.map(s => `<a href="#${s.tag}">&lt;${s.tag}&gt;</a>`).join('');
+
+// Ancho de pantalla simulado (para ver cada pieza en móvil, tablet o pantalla ancha)
+const vw = $('viewport');
+vw.value = store.get('ce-lab-vw') || '';
+const setVw = () => { document.documentElement.style.setProperty('--lab-vw', vw.value || 'none'); store.set('ce-lab-vw', vw.value); };
+vw.addEventListener('change', setVw);
+setVw();
+
+// Catálogo: todas las piezas a la vez, tal cual, sin paneles de desarrollo.
+// Es la vista para quien diseña: ver qué hay y cómo se ve hoy.
+function catalog() {
+    document.querySelectorAll('nav a').forEach(a => a.toggleAttribute('aria-current', a.hash === '#catalogo'));
+    $('title').textContent = 'Catálogo';
+    $('about').textContent = 'Todas las piezas, tal y como se ven hoy. Cambia el tema y el ancho de pantalla arriba.';
+    $('stage').hidden = true;
+    document.querySelector('.panes').hidden = true;
+    const cat = $('catalog');
+    cat.hidden = false;
+    cat.replaceChildren(...stories.map(st => {
+        const box = document.createElement('section');
+        box.className = 'cat-item';
+        box.innerHTML = `<h3>&lt;${st.tag}&gt; <a href="#${st.tag}" style="font-size:13px">probar →</a></h3><p class="about">${st.about.replace(/</g, '&lt;')}</p><div class="cat-stage"></div>`;
+        const e = document.createElement(st.tag);
+        for (const [k, v] of Object.entries(st.attrs)) {
+            if (v === true) e.setAttribute(k, '');
+            else if (v !== false && v !== '') e.setAttribute(k, v);
+        }
+        if (st.slot !== undefined) e.innerHTML = st.slot;
+        if (st.data) e.data = structuredClone(st.data);
+        box.querySelector('.cat-stage').append(e);
+        return box;
+    }));
+}
 let story, el;
 
 function attrHtml(attrs) {
@@ -53,6 +86,10 @@ function mount() {
 }
 
 function show(tag) {
+    if (!tag || tag === 'catalogo') return catalog();
+    $('catalog').hidden = true;
+    $('stage').hidden = false;
+    document.querySelector('.panes').hidden = false;
     story = stories.find(s => s.tag === tag) || stories[0];
     story.state = story.state || Object.fromEntries(Object.entries(story.attrs).map(([k, v]) =>
         [k, v === true ? '' : v === false || v === '' ? null : v]));
