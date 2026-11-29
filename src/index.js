@@ -1,9 +1,9 @@
-// Todo de golpe:  import 'https://cdn.jsdelivr.net/gh/pascualmg/cohete-elements@main/src/index.js';
+// Todo de golpe:  import 'https://cdn.jsdelivr.net/gh/pascualmg/web-components@main/src/index.js';
 // O solo lo que uses, importando cada fichero por separado.
 export * from './core/dom.js';
 export * from './core/themes.js';
-export { CeCard } from './ce-card.js';
-export { CeModal } from './ce-modal.js';
-export { CeFaces } from './ce-faces.js';
-export { CeLatestPosts } from './ce-latest-posts.js';
-export { CeThemeToggle } from './ce-theme-toggle.js';
+export { PmCard } from './pm-card.js';
+export { PmModal } from './pm-modal.js';
+export { PmFaces } from './pm-faces.js';
+export { PmLatestPosts } from './pm-latest-posts.js';
+export { PmThemeToggle } from './pm-theme-toggle.js';

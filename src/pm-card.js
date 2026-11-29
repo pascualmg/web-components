@@ -1,6 +1,6 @@
-// <ce-card icon="🧗" heading="El arnés, primero" href="/blog/..." more="Leer más">
+// <pm-card icon="🧗" heading="El arnés, primero" href="/blog/..." more="Leer más">
 //     Texto de la tarjeta (HTML libre).
-// </ce-card>
+// </pm-card>
 //
 // Atributos (todos opcionales):
 //   icon       emoji o texto corto encima del título
@@ -10,7 +10,7 @@
 //   featured   tarjeta destacada (borde y fondo con el color de acento)
 //
 // Partes para estilar desde fuera: ::part(card) ::part(icon) ::part(heading) ::part(more)
-import { CeElement, define, sheet, template, stamp } from './core/dom.js';
+import { PmElement, define, sheet, template, stamp } from './core/dom.js';
 
 const tpl = template(`
     <article class="card" part="card">
@@ -21,21 +21,21 @@ const tpl = template(`
     </article>
 `);
 
-export class CeCard extends CeElement {
+export class PmCard extends PmElement {
     static observedAttributes = ['icon', 'heading', 'href', 'more'];
 
     static styles = sheet(`
         :host { display: block; height: 100%; }
         .card {
             height: 100%; display: flex; flex-direction: column; gap: 8px;
-            background: var(--ce-surface); border: 1px solid var(--ce-border);
-            border-radius: var(--ce-radius); padding: 22px;
+            background: var(--pm-surface); border: 1px solid var(--pm-border);
+            border-radius: var(--pm-radius); padding: 22px;
             transition: transform .2s ease, border-color .2s ease;
         }
-        .card:hover { transform: translateY(-3px); border-color: var(--ce-accent); }
+        .card:hover { transform: translateY(-3px); border-color: var(--pm-accent); }
         :host([featured]) .card {
-            border-color: var(--ce-accent);
-            background: radial-gradient(120% 90% at 0% 0%, color-mix(in srgb, var(--ce-accent) 16%, transparent), transparent 60%), var(--ce-surface);
+            border-color: var(--pm-accent);
+            background: radial-gradient(120% 90% at 0% 0%, color-mix(in srgb, var(--pm-accent) 16%, transparent), transparent 60%), var(--pm-surface);
         }
         .icon { font-size: 28px; line-height: 1; }
         .icon:empty, h3:empty { display: none; }
@@ -62,5 +62,5 @@ export class CeCard extends CeElement {
     }
 }
 
-define('ce-card', CeCard);
-export default CeCard;
+define('pm-card', PmCard);
+export default PmCard;

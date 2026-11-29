@@ -7,7 +7,7 @@ import { stories } from './stories.js';
 
 ensureTokens();
 const $ = (id) => document.getElementById(id);
-const CDN = 'https://cdn.jsdelivr.net/gh/pascualmg/cohete-elements@main/src';
+const CDN = 'https://cdn.jsdelivr.net/gh/pascualmg/web-components@main/src';
 const store = {
     get: (k) => { try { return localStorage.getItem(k); } catch { return null; } },
     set: (k, v) => { try { localStorage.setItem(k, v); } catch { /* sin storage */ } },
@@ -16,18 +16,18 @@ const store = {
 // Tema del lab
 const sel = $('theme');
 sel.innerHTML = themeNames.map(t => `<option>${t}</option>`).join('');
-sel.value = themeNames.includes(store.get('ce-lab-theme')) ? store.get('ce-lab-theme') : 'spacemacs-dark';
+sel.value = themeNames.includes(store.get('pm-lab-theme')) ? store.get('pm-lab-theme') : 'spacemacs-dark';
 applyTheme(sel.value);
-sel.addEventListener('change', () => { applyTheme(sel.value); store.set('ce-lab-theme', sel.value); });
-addEventListener('ce-theme-change', (e) => { sel.value = e.detail.theme; });
+sel.addEventListener('change', () => { applyTheme(sel.value); store.set('pm-lab-theme', sel.value); });
+addEventListener('pm-theme-change', (e) => { sel.value = e.detail.theme; });
 
-// Navegación por hash: #ce-card
+// Navegación por hash: #pm-card
 $('nav').innerHTML = `<a href="#catalogo">🖼️ Catálogo</a>` + stories.map(s => `<a href="#${s.tag}">&lt;${s.tag}&gt;</a>`).join('');
 
 // Ancho de pantalla simulado (para ver cada pieza en móvil, tablet o pantalla ancha)
 const vw = $('viewport');
-vw.value = store.get('ce-lab-vw') || '';
-const setVw = () => { document.documentElement.style.setProperty('--lab-vw', vw.value || 'none'); store.set('ce-lab-vw', vw.value); };
+vw.value = store.get('pm-lab-vw') || '';
+const setVw = () => { document.documentElement.style.setProperty('--lab-vw', vw.value || 'none'); store.set('pm-lab-vw', vw.value); };
 vw.addEventListener('change', setVw);
 setVw();
 
@@ -112,7 +112,7 @@ function show(tag) {
     $('slot').value = story.slot ?? '';
     $('data-wrap').hidden = !story.data;
     $('data').value = story.data ? JSON.stringify(story.data, null, 2) : '';
-    $('css').value = store.get('ce-lab-css:' + story.tag) || '';
+    $('css').value = store.get('pm-lab-css:' + story.tag) || '';
     $('user-css').textContent = $('css').value;
     mount();
 }
@@ -124,7 +124,7 @@ $('data').addEventListener('input', () => {
 });
 $('css').addEventListener('input', () => {
     $('user-css').textContent = $('css').value;
-    store.set('ce-lab-css:' + story.tag, $('css').value);
+    store.set('pm-lab-css:' + story.tag, $('css').value);
 });
 $('copy').addEventListener('click', async () => {
     try { await navigator.clipboard.writeText($('code').textContent); $('copy').textContent = '¡Copiado!'; }

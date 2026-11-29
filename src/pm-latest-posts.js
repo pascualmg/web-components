@@ -1,4 +1,4 @@
-// <ce-latest-posts limit="3" author="pascual"></ce-latest-posts>
+// <pm-latest-posts limit="3" author="pascual"></pm-latest-posts>
 // Los últimos posts de un blog Cohete, como tarjetas. Sirve para cualquier web: el endpoint
 // responde con CORS abierto.
 //
@@ -12,11 +12,11 @@
 //
 // También acepta los datos por propiedad: el.data = [{ headline, author, datePublished, url }]
 // Partes: ::part(heading) ::part(list) ::part(item)
-import { CeElement, define, sheet, esc } from './core/dom.js';
+import { PmElement, define, sheet, esc } from './core/dom.js';
 
 const API = 'https://pascualmg.dev/post';
 
-export class CeLatestPosts extends CeElement {
+export class PmLatestPosts extends PmElement {
     static observedAttributes = ['src', 'limit', 'author', 'heading', 'locale'];
 
     static styles = sheet(`
@@ -24,15 +24,15 @@ export class CeLatestPosts extends CeElement {
         ol { list-style: none; display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); }
         a.item {
             display: flex; flex-direction: column; gap: 6px; height: 100%;
-            padding: 16px 18px; border-radius: var(--ce-radius);
-            background: var(--ce-surface); border: 1px solid var(--ce-border);
-            color: var(--ce-text); transition: transform .2s ease, border-color .2s ease;
+            padding: 16px 18px; border-radius: var(--pm-radius);
+            background: var(--pm-surface); border: 1px solid var(--pm-border);
+            color: var(--pm-text); transition: transform .2s ease, border-color .2s ease;
         }
-        a.item:hover { text-decoration: none; transform: translateY(-3px); border-color: var(--ce-accent); }
-        .title { color: var(--ce-strong); font-weight: 700; line-height: 1.3; }
-        .meta { font: 12px var(--ce-mono); color: var(--ce-muted); margin-top: auto; }
-        .more { color: var(--ce-accent); font-weight: 600; font-size: 14px; }
-        .status { color: var(--ce-muted); }
+        a.item:hover { text-decoration: none; transform: translateY(-3px); border-color: var(--pm-accent); }
+        .title { color: var(--pm-strong); font-weight: 700; line-height: 1.3; }
+        .meta { font: 12px var(--pm-mono); color: var(--pm-muted); margin-top: auto; }
+        .more { color: var(--pm-accent); font-weight: 600; font-size: 14px; }
+        .status { color: var(--pm-muted); }
     `);
 
     connectedCallback() { this.load(); }
@@ -77,5 +77,5 @@ export class CeLatestPosts extends CeElement {
     }
 }
 
-define('ce-latest-posts', CeLatestPosts);
-export default CeLatestPosts;
+define('pm-latest-posts', PmLatestPosts);
+export default PmLatestPosts;

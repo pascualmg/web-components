@@ -1,6 +1,6 @@
 // Paletas de color. Cada tema es un mapa nombre -> color que se vuelca como variables CSS
 // (--bg1, --head1, ...) en :root. Los componentes no leen estas variables directamente:
-// leen los tokens --ce-* de tokens.js, que por defecto apuntan aqui.
+// leen los tokens --pm-* de tokens.js, que por defecto apuntan aqui.
 export const themes = {
         'spacemacs-dark': {
             'act1': '#222226', 'act2': '#5d4d7a', 'base': '#b2b2b2', 'base-dim': '#686868',
@@ -141,6 +141,6 @@ export function applyTheme(name, root = document.documentElement) {
     if (!t) return false;
     for (const [k, v] of Object.entries(t)) root.style.setProperty("--" + k, v);
     root.style.backgroundColor = t.bg1;
-    root.dataset.ceTheme = name;
+    root.dataset.pmTheme = name;
     return true;
 }

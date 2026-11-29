@@ -9,21 +9,21 @@
 //   data     datos por propiedad (editable como JSON)
 export const stories = [
     {
-        tag: 'ce-card',
-        file: 'ce-card.js',
+        tag: 'pm-card',
+        file: 'pm-card.js',
         about: 'Tarjeta con icono, título, texto libre y enlace "Leer más".',
         attrs: { icon: '🧗', heading: 'El arnés, primero', href: 'https://pascualmg.dev/blog/pascual/autonix-un-comando-todo-el-legacy-cero-demonios', more: 'Leer más', featured: true },
         slot: 'Antes de tocar una línea, el sistema entero corriendo en local con un comando.',
     },
     {
-        tag: 'ce-latest-posts',
-        file: 'ce-latest-posts.js',
+        tag: 'pm-latest-posts',
+        file: 'pm-latest-posts.js',
         about: 'Los últimos posts de un blog Cohete, en vivo desde su API.',
         attrs: { limit: '3', author: '', heading: 'Lo último del blog' },
     },
     {
-        tag: 'ce-faces',
-        file: 'ce-faces.js',
+        tag: 'pm-faces',
+        file: 'pm-faces.js',
         about: 'Un río de caras flotando. Al pasar por una, su nombre y su frase.',
         attrs: { heading: 'Hall of the fame', height: '220', speed: '48', direction: 'rtl' },
         data: [
@@ -34,15 +34,15 @@ export const stories = [
         ],
     },
     {
-        tag: 'ce-modal',
-        file: 'ce-modal.js',
+        tag: 'pm-modal',
+        file: 'pm-modal.js',
         about: 'Botón que abre un <dialog> nativo. Esc y clic fuera cierran.',
         attrs: { 'button-text': 'Abrir el modal' },
         slot: '<div style="padding:32px"><h2>Hola 👋</h2><p>Contenido libre dentro del modal.</p></div>',
     },
     {
-        tag: 'ce-theme-toggle',
-        file: 'ce-theme-toggle.js',
+        tag: 'pm-theme-toggle',
+        file: 'pm-theme-toggle.js',
         about: 'Botón que rota entre los temas y recuerda el elegido. Aquí, en línea.',
         attrs: { inline: true },
     },

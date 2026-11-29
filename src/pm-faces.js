@@ -1,4 +1,4 @@
-// <ce-faces src="gente.json"></ce-faces>
+// <pm-faces src="gente.json"></pm-faces>
 // Un río de caras flotando: la gente que te ha hecho mejor, el equipo, quien sea.
 // También acepta los datos por propiedad: el.data = [{ nombre, frase, ... }]
 //
@@ -58,7 +58,7 @@ function fotos(p, t) {
 const peticiones = new Map();
 function datosGithub(usuario) {
     if (peticiones.has(usuario)) return peticiones.get(usuario);
-    const clave = 'ce-faces:gh:' + usuario.toLowerCase();
+    const clave = 'pm-faces:gh:' + usuario.toLowerCase();
     let hecha;
     try { const c = sessionStorage.getItem(clave); if (c) hecha = Promise.resolve(JSON.parse(c)); } catch (e) { /* sin storage */ }
     if (!hecha) {
@@ -75,7 +75,7 @@ function datosGithub(usuario) {
     return hecha;
 }
 
-export class CeFaces extends HTMLElement {
+export class PmFaces extends HTMLElement {
     static get observedAttributes() { return ['direction', 'speed', 'size', 'width', 'height', 'lanes', 'interval', 'bob', 'heading']; }
 
     constructor() {
@@ -279,16 +279,16 @@ export class CeFaces extends HTMLElement {
                     max-width: 100%;
                     margin: 0 auto;
                     padding: 15px 15px 20px;
-                    background: var(--ce-surface);
-                    border-radius: var(--ce-radius);
-                    border: 1px solid var(--ce-border);
+                    background: var(--pm-surface);
+                    border-radius: var(--pm-radius);
+                    border: 1px solid var(--pm-border);
                     box-shadow: 0 6px 20px rgba(0, 0, 0, 0.1);
-                    color: var(--ce-text);
-                    font-family: var(--ce-font);
+                    color: var(--pm-text);
+                    font-family: var(--pm-font);
                 }
                 h2 {
-                    color: var(--ce-accent);
-                    border-bottom: 2px solid var(--ce-accent-2);
+                    color: var(--pm-accent);
+                    border-bottom: 2px solid var(--pm-accent-2);
                     padding-bottom: 12px;
                     margin: 0 0 10px;
                     text-align: center;
@@ -315,7 +315,7 @@ export class CeFaces extends HTMLElement {
                     border-radius: 50%;
                     display: grid; place-items: center;
                     background: var(--c);
-                    border: 3px solid var(--ce-surface);
+                    border: 3px solid var(--pm-surface);
                     box-shadow: 0 0 0 2px var(--c), 0 8px 18px rgba(0, 0, 0, .25);
                     overflow: hidden;
                     text-decoration: none;
@@ -328,7 +328,7 @@ export class CeFaces extends HTMLElement {
                 .ini { color: #fff; font-weight: 700; font-size: calc(var(--t) * .3); letter-spacing: 1px; }
                 .cara img, .ini { transition: transform .25s; }
                 .cara:hover .ini, .cara:focus .ini, .cara:hover img, .cara:focus img { transform: scale(1.15); }
-                .cara:focus-visible { box-shadow: 0 0 0 3px var(--ce-accent-2), 0 8px 18px rgba(0, 0, 0, .25); }
+                .cara:focus-visible { box-shadow: 0 0 0 3px var(--pm-accent-2), 0 8px 18px rgba(0, 0, 0, .25); }
                 .pie {
                     min-height: 2.6em;
                     margin-top: 8px;
@@ -358,5 +358,5 @@ export class CeFaces extends HTMLElement {
     }
 }
 
-define('ce-faces', CeFaces);
-export default CeFaces;
+define('pm-faces', PmFaces);
+export default PmFaces;

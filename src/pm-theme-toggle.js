@@ -1,4 +1,4 @@
-// <ce-theme-toggle></ce-theme-toggle>
+// <pm-theme-toggle></pm-theme-toggle>
 // Botón redondo que va rotando entre los temas de core/themes.js y recuerda el elegido.
 //
 // Atributos:
@@ -6,23 +6,23 @@
 //   default    tema inicial si el visitante no ha elegido ninguno (spacemacs-dark)
 //   storage    clave de localStorage ("cohete_theme"; storage="" no guarda nada)
 //
-// Evento: ce-theme-change  (detail: { theme })
-import { CeElement, define, sheet } from './core/dom.js';
+// Evento: pm-theme-change  (detail: { theme })
+import { PmElement, define, sheet } from './core/dom.js';
 import { themeNames, applyTheme } from './core/themes.js';
 
-export class CeThemeToggle extends CeElement {
+export class PmThemeToggle extends PmElement {
     static styles = sheet(`
         :host { position: fixed; top: 12px; right: 12px; z-index: 950; }
         :host([inline]) { position: static; display: inline-block; }
         button {
             width: 46px; height: 46px; border-radius: 50%;
-            border: 1px solid var(--ce-border); background: var(--ce-surface);
+            border: 1px solid var(--pm-border); background: var(--pm-surface);
             font-size: 22px; line-height: 1; cursor: pointer;
             display: grid; place-items: center;
             box-shadow: 0 4px 14px rgba(0, 0, 0, .35); transition: transform .2s ease;
         }
         button:hover { transform: scale(1.08); }
-        button:focus-visible { outline: 2px solid var(--ce-accent); outline-offset: 2px; }
+        button:focus-visible { outline: 2px solid var(--pm-accent); outline-offset: 2px; }
     `);
 
     connectedCallback() {
@@ -50,9 +50,9 @@ export class CeThemeToggle extends CeElement {
         this.write(theme);
         this.btn.title = `Tema: ${theme} (pulsa para cambiar)`;
         this.btn.setAttribute('aria-label', `Cambiar tema (ahora: ${theme})`);
-        this.dispatchEvent(new CustomEvent('ce-theme-change', { detail: { theme }, bubbles: true, composed: true }));
+        this.dispatchEvent(new CustomEvent('pm-theme-change', { detail: { theme }, bubbles: true, composed: true }));
     }
 }
 
-define('ce-theme-toggle', CeThemeToggle);
-export default CeThemeToggle;
+define('pm-theme-toggle', PmThemeToggle);
+export default PmThemeToggle;
