@@ -50,6 +50,6 @@ export const stories = [
         tag: 'pm-chat',
         file: 'pm-chat.js',
         about: 'Chat en tiempo real por WebSocket. Aquí, en línea y contra el servidor público de demo.',
-        attrs: { url: 'wss://ws.pascualmg.dev/', heading: 'Chat', placeholder: 'Escribe un mensaje...', floating: false },
+        attrs: { url: 'wss://ws.pascualmg.dev/', heading: 'Chat', placeholder: 'Escribe un mensaje...', name: '', floating: false },
     },
 ];

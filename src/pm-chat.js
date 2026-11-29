@@ -9,8 +9,9 @@
 // timers) viven en el flujo, no en el componente.
 //
 // Contrato del servidor:
-//   cliente -> servidor   el texto tal cual (string)
-//   servidor -> cliente   JSON { msg, uuid, at (ISO8601), history? }
+//   cliente -> servidor   JSON { name, msg }  (texto plano también vale: cuenta como "Anónimo")
+//   servidor -> cliente   JSON { msg, uuid, at (ISO8601), name?, history? }
+//                         (sin name, mensajes viejos: se muestra "Anónimo")
 //   Al conectar llegan los últimos mensajes con history:true. Al que envía NO se le
 //   devuelve su propio mensaje: se pinta en local como propio.
 //
@@ -18,14 +19,17 @@
 //   url          WebSocket (por defecto wss://ws.pascualmg.dev/)
 //   heading      título de la barra (Chat)
 //   placeholder  texto del campo
+//   name         nombre con el que escribes (máx. 30). Si está, manda sobre el guardado.
 //   floating     flotante abajo a la derecha, minimizable a burbuja y arrastrable.
 //                Sin él, se pinta en línea, ocupando su sitio.
 //
 // Eventos (bubbles + composed):
-//   pm-chat-message  detail: { msg, uuid, at, history, own }
+//   pm-chat-message  detail: { name, msg, uuid, at, history, own }
 //   pm-chat-status   detail: { connected }
 //
-// Partes: ::part(bar) ::part(messages) ::part(message) ::part(input) ::part(bubble)
+// Nombre: botón en la barra ("👤 Anónimo"); al pulsarlo se edita en línea (Enter guarda,
+// Esc cancela). Se recuerda en localStorage['pm-chat-name'].
+// Partes: ::part(bar) ::part(name) ::part(author) ::part(messages) ::part(message) ::part(input) ::part(bubble)
 // Además cada mensaje lleva part="own" o "history" según el caso (p. ej. ::part(message own)).
 // Tokens: --pm-bg --pm-surface --pm-text --pm-strong --pm-muted --pm-border --pm-accent
 //         --pm-on-accent --pm-radius --pm-font
@@ -35,6 +39,10 @@ import { socketFlow } from './core/socket-flow.js';
 
 const DEFAULT_URL = 'wss://ws.pascualmg.dev/';
 const MAX_LEN = 1000;
+const MAX_NAME = 30;
+const ANON = 'Anónimo';
+const KEY = 'pm-chat-name';
+const clean = (v) => String(v ?? '').trim().slice(0, MAX_NAME) || ANON;
 const MAX_MESSAGES = 300;   // el DOM no crece sin fin
 
 const tpl = template(`
@@ -42,6 +50,8 @@ const tpl = template(`
         <header class="bar" part="bar">
             <span class="dot" role="img" aria-label="Desconectado"></span>
             <h3 class="title"></h3>
+            <button class="who" part="name" type="button" title="Cambiar nombre"></button>
+            <input class="whoin" part="name-input" type="text" maxlength="${MAX_NAME}" aria-label="Tu nombre" hidden>
             <button class="min" type="button" aria-label="Minimizar el chat" title="Minimizar">&minus;</button>
         </header>
         <div class="messages" part="messages" role="log" aria-live="polite" aria-label="Mensajes" tabindex="0"></div>
@@ -68,6 +78,11 @@ export class PmChat extends PmElement {
         .title { flex: 1; font-size: 14px; color: var(--pm-accent); user-select: none; }
         .dot { width: 10px; height: 10px; border-radius: 50%; background: #e74c3c; flex: none; transition: background .3s; }
         .dot.on { background: var(--pm-accent-2); }
+        .who { max-width: 40%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding: 4px 10px; border-radius: 999px; border: 1px solid var(--pm-border); background: transparent; color: var(--pm-text); font: 12px var(--pm-font); cursor: pointer; }
+        .who:hover { color: var(--pm-strong); border-color: var(--pm-accent); }
+        .whoin { width: 40%; padding: 4px 8px; border-radius: 8px; border: 1px solid var(--pm-accent); background: var(--pm-bg); color: var(--pm-strong); font: 12px var(--pm-font); }
+        .whoin[hidden], .who[hidden] { display: none; }
+        .author { display: block; font-size: 11px; font-weight: 600; color: var(--pm-accent-2); margin-bottom: 1px; }
         .min { display: none; width: 30px; height: 30px; border-radius: 50%; border: 1px solid var(--pm-border); background: transparent; color: var(--pm-muted); font-size: 16px; cursor: pointer; }
         .min:hover { color: var(--pm-strong); border-color: var(--pm-accent); }
         .messages { flex: 1; overflow-y: auto; padding: 12px 14px; display: flex; flex-direction: column; gap: 6px; }
@@ -112,8 +127,15 @@ export class PmChat extends PmElement {
             this.shadowRoot.append(stamp(tpl));
             this.ready = true;
             const $ = (s) => this.shadowRoot.querySelector(s);
-            this.els = { dot: $('.dot'), title: $('.title'), list: $('.messages'), input: $('.input'), min: $('.min'), bubble: $('.bubble'), bar: $('.bar') };
+            this.els = { dot: $('.dot'), title: $('.title'), list: $('.messages'), input: $('.input'), min: $('.min'), who: $('.who'), whoin: $('.whoin'), bubble: $('.bubble'), bar: $('.bar') };
             $('.send').addEventListener('submit', (e) => { e.preventDefault(); this.#submit(); });
+            this.#name = this.#loadName();
+            this.els.who.addEventListener('click', () => this.#editName(true));
+            this.els.whoin.addEventListener('keydown', (e) => {
+                if (e.key === 'Enter') { e.preventDefault(); this.#saveName(this.els.whoin.value); }
+                else if (e.key === 'Escape') { e.preventDefault(); this.#editName(false); }
+            });
+            this.els.whoin.addEventListener('blur', () => { if (!this.els.whoin.hidden) this.#editName(false); });
             this.els.min.addEventListener('click', () => this.#setMinimized(true));
             this.els.bubble.addEventListener('click', () => { if (!this.#moved) this.#setMinimized(false); });
             for (const handle of [this.els.bar, this.els.bubble]) handle.addEventListener('pointerdown', (e) => this.#dragStart(e));
@@ -131,12 +153,35 @@ export class PmChat extends PmElement {
         else this.#paint();
     }
 
+    #name = ANON;
     #touched = false;
+
+    #loadName() {
+        if (this.getAttribute('name')?.trim()) return clean(this.getAttribute('name'));
+        try { return clean(localStorage.getItem(KEY)); } catch { return ANON; }
+    }
+
+    #editName(on) {
+        const { who, whoin } = this.els;
+        whoin.hidden = !on;
+        who.hidden = on;
+        if (on) { whoin.value = this.#name === ANON ? '' : this.#name; whoin.focus(); whoin.select(); }
+        else who.focus();
+    }
+
+    #saveName(v) {
+        this.#name = clean(v);
+        try { localStorage.setItem(KEY, this.#name); } catch { /* sin storage */ }
+        this.#paint();
+        this.#editName(false);
+    }
     #moved = false;
 
     #paint() {
         this.els.title.textContent = this.getAttribute('heading') || 'Chat';
         this.els.input.placeholder = this.getAttribute('placeholder') || 'Escribe un mensaje...';
+        if (this.getAttribute('name')?.trim()) this.#name = clean(this.getAttribute('name'));
+        this.els.who.textContent = '👤 ' + this.#name;
         this.#showStatus(this.#connected);
     }
 
@@ -173,14 +218,14 @@ export class PmChat extends PmElement {
         let data;
         try { data = JSON.parse(raw); } catch { return; }
         if (!data || typeof data.msg !== 'string') return;
-        this.#add({ msg: data.msg, uuid: data.uuid ?? '', at: data.at ?? '', history: data.history === true, own: false });
+        this.#add({ name: clean(data.name), msg: data.msg, uuid: data.uuid ?? '', at: data.at ?? '', history: data.history === true, own: false });
     }
 
     #submit() {
         const text = this.els.input.value.trim().slice(0, MAX_LEN);
-        if (!text || !this.#flow?.send(text)) return;
+        if (!text || !this.#flow?.send(JSON.stringify({ name: this.#name, msg: text }))) return;
         this.els.input.value = '';
-        this.#add({ msg: text, uuid: '', at: new Date().toISOString(), history: false, own: true });
+        this.#add({ name: this.#name, msg: text, uuid: '', at: new Date().toISOString(), history: false, own: true });
     }
 
     #add(m) {
@@ -189,6 +234,13 @@ export class PmChat extends PmElement {
         const div = document.createElement('div');
         div.className = 'msg' + (m.own ? ' own' : '') + (m.history ? ' history' : '');
         div.setAttribute('part', 'message' + (m.own ? ' own' : '') + (m.history ? ' history' : ''));
+        if (!m.own) {
+            const who = document.createElement('span');
+            who.className = 'author';
+            who.setAttribute('part', 'author');
+            who.textContent = m.name;
+            div.append(who);
+        }
         div.append(document.createTextNode(m.msg));
         const t = this.#time(m.at);
         if (t) {
@@ -226,7 +278,7 @@ export class PmChat extends PmElement {
     }
 
     #dragStart(e) {
-        if (!this.hasAttribute('floating') || e.target.closest('button.min')) return;
+        if (!this.hasAttribute('floating') || e.target.closest('button, input')) return;
         const r = this.getBoundingClientRect();
         this.#drag = { dx: e.clientX - r.left, dy: e.clientY - r.top, x: e.clientX, y: e.clientY };
         this.#moved = false;
