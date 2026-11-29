@@ -6,4 +6,5 @@ export { PmCard } from './pm-card.js';
 export { PmModal } from './pm-modal.js';
 export { PmFaces } from './pm-faces.js';
 export { PmLatestPosts } from './pm-latest-posts.js';
+export { PmChat } from './pm-chat.js';
 export { PmThemeToggle } from './pm-theme-toggle.js';

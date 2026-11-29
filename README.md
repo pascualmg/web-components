@@ -30,6 +30,7 @@ Para producción, fija una versión en vez de `@main` (por ejemplo `@v0.1.0`).
 | `<pm-latest-posts>` | Los últimos posts de un blog Cohete, en vivo desde su API. |
 | `<pm-faces>` | Un río de caras flotando, con nombre y frase al pasar por encima. |
 | `<pm-modal>` | Botón que abre un `<dialog>` nativo. |
+| `<pm-chat>` | Chat en tiempo real por WebSocket, en línea o flotante y arrastrable. |
 | `<pm-theme-toggle>` | Botón que rota entre temas y recuerda el elegido. |
 
 Cada fichero de `src/` explica en su cabecera sus atributos, propiedades y partes.

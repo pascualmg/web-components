@@ -46,4 +46,10 @@ export const stories = [
         about: 'Botón que rota entre los temas y recuerda el elegido. Aquí, en línea.',
         attrs: { inline: true },
     },
+    {
+        tag: 'pm-chat',
+        file: 'pm-chat.js',
+        about: 'Chat en tiempo real por WebSocket. Aquí, en línea y contra el servidor público de demo.',
+        attrs: { url: 'wss://ws.pascualmg.dev/', heading: 'Chat', placeholder: 'Escribe un mensaje...', floating: false },
+    },
 ];
