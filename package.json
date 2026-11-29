@@ -1,0 +1,17 @@
+{
+  "name": "@cohete/elements",
+  "version": "0.1.0",
+  "description": "Web Components sin framework ni build: tarjetas, modal, temas, últimos posts y más. Con un lab para probarlos.",
+  "type": "module",
+  "main": "src/index.js",
+  "exports": {
+    ".": "./src/index.js",
+    "./*": "./src/*"
+  },
+  "files": ["src"],
+  "keywords": ["web-components", "custom-elements", "no-build", "vanilla-js", "cohete"],
+  "author": "Pascual Muñoz Galián (https://pascualmg.dev)",
+  "license": "MIT",
+  "repository": { "type": "git", "url": "https://github.com/pascualmg/cohete-elements" },
+  "homepage": "https://pascualmg.github.io/cohete-elements/lab/"
+}

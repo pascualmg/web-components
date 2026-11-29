@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>cohete-elements · lab</title>
+<style>
+    /* El lab es brutalista a propósito: lo que importa es el componente, no el lab. */
+    * { box-sizing: border-box; }
+    [hidden] { display: none !important; }
+    body { margin: 0; font: 15px/1.5 var(--ce-mono, ui-monospace, monospace); background: var(--ce-bg, #292b2e); color: var(--ce-text, #b2b2b2); }
+    a { color: var(--ce-accent, #4f97d7); }
+    header { display: flex; flex-wrap: wrap; gap: 12px 24px; align-items: center; padding: 14px 18px; border-bottom: 2px solid var(--ce-border); }
+    header h1 { margin: 0; font-size: 18px; color: var(--ce-strong); }
+    header .sp { flex: 1; }
+    .layout { display: grid; grid-template-columns: 220px minmax(0, 1fr); min-height: calc(100dvh - 60px); }
+    nav { border-right: 2px solid var(--ce-border); padding: 12px 0; }
+    nav a { display: block; padding: 8px 18px; color: var(--ce-text); text-decoration: none; }
+    nav a[aria-current] { background: var(--ce-surface); color: var(--ce-strong); border-left: 4px solid var(--ce-accent); }
+    main { padding: 18px; display: grid; gap: 18px; align-content: start; }
+    h2 { margin: 0; color: var(--ce-strong); font-size: 22px; }
+    .about { margin: 4px 0 0; color: var(--ce-muted); }
+    #stage { padding: 28px; border: 2px dashed var(--ce-border); border-radius: 4px; min-height: 140px; }
+    .panes { display: grid; gap: 18px; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); }
+    fieldset { border: 2px solid var(--ce-border); padding: 12px; margin: 0; min-width: 0; }
+    legend { padding: 0 6px; color: var(--ce-accent-2); text-transform: uppercase; font-size: 12px; letter-spacing: .1em; }
+    label { display: grid; gap: 2px; margin-bottom: 10px; font-size: 13px; }
+    input[type=text], textarea, select { width: 100%; font: 13px ui-monospace, monospace; padding: 6px 8px; background: var(--ce-surface); color: var(--ce-strong); border: 1px solid var(--ce-border); }
+    textarea { min-height: 130px; resize: vertical; }
+    .row { display: flex; gap: 8px; align-items: center; }
+    pre { margin: 0; white-space: pre-wrap; word-break: break-word; font-size: 12px; background: var(--ce-term); color: var(--ce-term-text); padding: 12px; }
+    button.copy { font: inherit; cursor: pointer; padding: 4px 10px; border: 1px solid var(--ce-border); background: var(--ce-surface); color: var(--ce-strong); }
+    .err { color: #f2241f; font-size: 12px; min-height: 1em; }
+    @media (max-width: 700px) { .layout { grid-template-columns: 1fr; } nav { border-right: 0; border-bottom: 2px solid var(--ce-border); display: flex; overflow-x: auto; padding: 0; } nav a { white-space: nowrap; } }
+</style>
+</head>
+<body>
+<header>
+    <h1>🚀 cohete-elements · lab</h1>
+    <span class="muted">Web Components sin framework. Pruébalos, cámbialos, píntalos.</span>
+    <span class="sp"></span>
+    <label class="row" style="margin:0">tema <select id="theme"></select></label>
+    <a href="https://github.com/pascualmg/cohete-elements">GitHub</a>
+</header>
+<div class="layout">
+    <nav id="nav"></nav>
+    <main>
+        <div><h2 id="title"></h2><p class="about" id="about"></p></div>
+        <div id="stage"></div>
+        <div class="panes">
+            <fieldset><legend>Atributos</legend><div id="attrs"></div>
+                <label id="slot-wrap">contenido (HTML)<textarea id="slot"></textarea></label>
+            </fieldset>
+            <fieldset id="data-wrap"><legend>Datos (propiedad data, JSON)</legend>
+                <textarea id="data"></textarea><div class="err" id="data-err"></div>
+            </fieldset>
+            <fieldset><legend>Tu CSS</legend>
+                <textarea id="css" placeholder="/* Pisa los tokens o las partes. Ejemplos: */
+#stage { --ce-accent: hotpink; --ce-radius: 0; }
+ce-card::part(heading) { text-transform: uppercase; }"></textarea>
+                <p class="about">Se aplica en vivo y se guarda en tu navegador, por componente.</p>
+            </fieldset>
+            <fieldset><legend>Úsalo</legend>
+                <pre id="code"></pre>
+                <p class="row"><button class="copy" id="copy">Copiar</button></p>
+            </fieldset>
+        </div>
+    </main>
+</div>
+<style id="user-css"></style>
+<script type="module" src="./lab.js"></script>
+</body>
+</html>
