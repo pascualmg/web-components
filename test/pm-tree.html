@@ -1,0 +1,261 @@
+<!doctype html>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>pm-tree: pruebas</title>
+<style>
+:root{color-scheme:dark;--pm-surface:#0e1116;--pm-fill:#1a212b;--pm-text:#c3ccd6;--pm-strong:#eef3f8;--pm-muted:#8a96a3;--pm-border:#35404c;--pm-accent:#7cc4ff;--pm-good:#6fd584;--pm-bar:#ffb454;--pm-font:ui-monospace,"JetBrains Mono",Menlo,monospace}
+body{margin:0;background:var(--pm-surface);color:var(--pm-text);font:15px/1.5 var(--pm-font)}main{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:28px;max-width:1100px;margin:auto;padding:20px}@media(max-width:760px){main{grid-template-columns:1fr}}
+h1{margin:0 0 4px;font-size:20px;color:var(--pm-strong)}h2{margin:0 0 8px;font-size:13px;text-transform:uppercase;letter-spacing:.08em;color:var(--pm-muted)}
+#cuenta{margin:0 0 14px;font-size:28px;font-weight:700}#cuenta.ok{color:var(--pm-good)}#cuenta.mal{color:#ff7b72}
+ol{list-style:none;margin:0;padding:0}ol li{display:flex;gap:10px;padding:3px 0}ol li b{flex:none;width:1.2em;color:var(--pm-good)}ol li.mal b,ol li.mal{color:#ff7b72}ol li.va{color:var(--pm-strong)}ol li.va b{color:var(--pm-bar)}ol li small{display:block;color:#ff7b72}
+#banco{position:sticky;top:12px;align-self:start;min-height:120px;border:1px dashed var(--pm-border);border-radius:12px;padding:14px}
+</style>
+<main>
+<section><h1>pm-tree</h1><p id="cuenta">probando…</p><ol id="lista"></ol></section>
+<section><div><h2 id="que">En el banco de pruebas</h2><div id="banco"></div></div></section>
+</main>
+<script src="../src/pm-tree.js"></script>
+<script src="../src/pm-timeline.js"></script>
+<script src="../src/pm-tree-claude.js"></script>
+<script type="module">
+// Pruebas de <pm-tree> en el navegador, sin dependencias. Se sirve la carpeta del repo y se abre test/pm-tree.html.
+const banco = document.getElementById('banco'), pruebas = [], fallos = [];
+const monta_ = html => { banco.innerHTML = html; return banco.firstElementChild; };
+const prueba = (nombre, f) => pruebas.push([nombre, f]);
+const igual = (a, b, que = '') => { if (JSON.stringify(a) !== JSON.stringify(b)) throw new Error(`${que} esperaba ${JSON.stringify(b)} y sale ${JSON.stringify(a)}`); };
+const cierto = (x, que) => { if (!x) throw new Error(que); };
+const monta = html => { banco.innerHTML = html; return banco.querySelector('pm-tree'); };
+const de = (t, s) => [...t.shadowRoot.querySelectorAll(s)];
+const nombres = t => de(t, 'li .n').map(x => x.firstChild.textContent);
+const boton = (t, texto) => de(t, 'button').find(b => b.textContent.trim() === texto || b.getAttribute('aria-label') === texto);
+const oye = (t, tipo = 'cambio') => { const v = []; t.addEventListener(tipo, e => v.push(e.detail)); return v; };
+const tic = () => new Promise(r => setTimeout(r, 30));
+const obra = [
+  { id: 'o', nombre: 'obra' }, { id: 'a', padre: 'o', nombre: 'pintar', estado: 'ok' },
+  { id: 'b', padre: 'o', nombre: 'horno', estado: 'T', pregunta: '¿Leña?', opciones: ['Sí', 'No'] },
+  { id: 'c', padre: 'o', nombre: 'licencia', estado: 'S', espera: 'al ayuntamiento' },
+];
+
+prueba('pinta desde el JSON de la página y cuenta lo hecho', () => {
+  const t = monta('<pm-tree><script type="application/json">[{"id":"1","nombre":"Mudanza"},{"id":"2","padre":"1","nombre":"Cajas","estado":"hecho"}]<\/script></pm-tree>');
+  igual(de(t, 'li').length, 2); igual(de(t, '.k')[0].textContent, '1 de 1');
+});
+prueba('nodos, pon y quita', () => {
+  const t = monta('<pm-tree></pm-tree>'); t.nodos = obra; t.pon({ id: 'd', padre: 'o', nombre: 'luz' });
+  igual(t.nodos.length, 5); t.quita('o'); igual(t.nodos.length, 0);
+});
+prueba('contestar desde el árbol avisa', () => {
+  const t = monta('<pm-tree></pm-tree>'); t.nodos = obra; const v = oye(t); boton(t, 'Sí').click();
+  igual([v[0].tipo, v[0].nodo.id, v[0].nodo.respuesta], ['responder', 'b', 'Sí']);
+});
+prueba('editable: tarea nueva con Intro', () => {
+  const t = monta('<pm-tree editable></pm-tree>'); const v = oye(t); boton(t, 'Añadir tarea').click();
+  const i = de(t, 'input')[0]; i.value = 'sola'; i.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+  igual([v[0].tipo, v[0].nodo.nombre], ['crear', 'sola']);
+});
+prueba('compacto: primera y muestra', () => {
+  const t = monta('<pm-tree compacto></pm-tree>'); t.nodos = obra;
+  igual(t.primera().id, 'b'); t.muestra('b'); igual(de(t, '.det').length, 1);
+});
+prueba('compacto ordenable: subir avisa y cambia el orden', () => {
+  const t = monta('<pm-tree compacto ordenable></pm-tree>'); t.nodos = obra; const v = oye(t); boton(t, 'Subir licencia').click();
+  igual(v[0].tipo, 'mover'); igual(nombres(t), ['obra', 'pintar', 'licencia', 'horno']);
+});
+prueba('compacto comentable: contestar con tus palabras', () => {
+  const t = monta('<pm-tree compacto comentable></pm-tree>'); t.nodos = obra; const v = oye(t); t.muestra('b');
+  const x = de(t, 'textarea')[0]; x.value = 'de leña'; x.dispatchEvent(new Event('input')); boton(t, 'Enviar').click();
+  igual([v[0].tipo, v[0].nodo.respuesta, v[0].nodo.estado], ['responder', 'de leña', 'en marcha']);
+});
+
+prueba('desde una lista de markdown', () => {
+  const n = customElements.get('pm-tree').desdeTexto('- [x] a\n  - [ ] b\n- [-] c\n- [?] d\n- [ ] WAITING e');
+  igual(n.map(x => [x.nombre, x.estado, x.padre ?? null]), [['a', 'hecho', null], ['b', 'pendiente', 'a'], ['c', 'en marcha', null], ['d', 'te toca', null], ['e', 'en espera', null]]);
+});
+prueba('desde un org: titulares, palabras, etiquetas y casillas', () => {
+  const n = customElements.get('pm-tree').desdeTexto('#+TITLE: x\n* TODO casa [0/2]\n** DONE luz :obra:\n** [#A] gas\n- [ ] contrato\n  con una línea suelta\n* otra');
+  igual(n.map(x => [x.id, x.estado, x.padre ?? null]), [['casa', 'pendiente', null], ['luz', 'hecho', 'casa'], ['gas', 'pendiente', 'casa'], ['contrato', 'pendiente', 'gas'], ['otra', 'pendiente', null]]);
+});
+prueba('ids que no chocan', () => {
+  const n = customElements.get('pm-tree').desdeTexto('- a\n  - a\n- a');
+  igual(n.map(x => x.id), ['a', 'a-2', 'a-3']);
+});
+prueba('un org escrito en la propia página', () => {
+  const t = monta('<pm-tree compacto><script type="text/org">* la huerta\n** DONE semillas\n** TOCA tomates<\/script></pm-tree>');
+  igual(nombres(t), ['la huerta', 'semillas', 'tomates']); igual(t.primera().nombre, 'tomates');
+});
+prueba('aTexto va y vuelve', () => {
+  const t = monta('<pm-tree></pm-tree>'); t.nodos = obra;
+  const otra = customElements.get('pm-tree').desdeTexto(t.aTexto());
+  igual(otra.map(x => [x.nombre, x.estado]), [['obra', 'pendiente'], ['pintar', 'hecho'], ['horno', 'te toca'], ['licencia', 'en espera']]);
+});
+prueba('src trae los datos de un fichero', async () => {
+  const t = monta('<pm-tree compacto src="ejemplo.org"></pm-tree>');
+  for (let i = 0; i < 40 && !t.nodos.length; i++) await tic();
+  igual(t.nodos.length, 6); igual(t.primera().nombre, 'elegir tomates');
+});
+prueba('cambios$: subscribe, map, filter y baja', () => {
+  const t = monta('<pm-tree></pm-tree>'); t.nodos = obra; const v = [];
+  const s = t.cambios$.filter(c => c.tipo === 'responder').map(c => c.nodo.respuesta).subscribe(x => v.push(x));
+  boton(t, 'Sí').click(); s.unsubscribe(); t.nodos = obra; boton(t, 'No').click();
+  igual(v, ['Sí']); igual(s.closed, true);
+});
+prueba('nodos$: da lo que hay y cada cambio', () => {
+  const t = monta('<pm-tree></pm-tree>'); t.nodos = obra; const v = [];
+  t.nodos$.map(n => n.length).subscribe(x => v.push(x)); t.pon({ id: 'd', nombre: 'luz' }); t.quita('o');
+  igual(v, [4, 5, 1]);
+});
+prueba('toca$: solo cuando cambia lo que te toca', () => {
+  const t = monta('<pm-tree></pm-tree>'); t.nodos = obra; const v = [];
+  t.toca$.subscribe(n => v.push(n?.id ?? null)); t.pon({ id: 'a', nombre: 'pintar todo' }); boton(t, 'Sí').click(); t.pon({ id: 'c', estado: 'T' });
+  igual(v, ['b', null, 'c']);
+});
+prueba('los flujos valen para RxJS', () => {
+  const t = monta('<pm-tree></pm-tree>'); const f = t.cambios$[Symbol.observable || '@@observable']();
+  cierto(typeof f.subscribe === 'function', 'no tiene subscribe'); const s = f.subscribe({ next() {} }); cierto(typeof s.unsubscribe === 'function', 'no tiene unsubscribe');
+});
+prueba('barra: lo que te toca y ordenar', () => {
+  const t = monta('<pm-tree compacto barra></pm-tree>'); t.nodos = [...obra, { id: 'z', padre: 'o', nombre: 'nada' }];
+  const toca = de(t, '.toca-ya')[0]; cierto(toca && toca.textContent.includes('horno'), 'no anuncia lo que toca');
+  toca.click(); igual(de(t, '.det').length, 1);
+  boton(t, 'Ordenar').click(); cierto(t.hasAttribute('ordenable'), 'no ordena'); boton(t, 'Listo').click(); cierto(!t.hasAttribute('ordenable'), 'no para de ordenar');
+});
+prueba('recuerda lo abierto y lo plegado', () => {
+  let t = monta('<pm-tree compacto recuerda="p"></pm-tree>'); t.nodos = obra; t.abre('b'); t.pliega('o');
+  t = monta('<pm-tree compacto recuerda="p"></pm-tree>'); t.nodos = obra; igual([t.abierto, [...t.plegados]], ['b', ['o']]);
+});
+prueba('anadir: una tarea nueva desde el móvil, suelta o dentro', () => {
+  const t = monta('<pm-tree compacto anadir barra></pm-tree>'); t.nodos = obra; const v = oye(t);
+  boton(t, 'Añadir tarea').click(); let i = de(t, 'input')[0]; i.value = 'pan'; i.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+  igual([v[0].tipo, v[0].nodo.nombre, v[0].nodo.padre], ['crear', 'pan', 'o']); igual(de(t, 'input').length, 0, 'tras Intro no sigue escribiendo:');
+  t.muestra('b'); boton(t, 'Añadir dentro de horno').click(); i = de(t, 'input')[0]; i.value = 'leña'; i.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+  igual([v[1].nodo.nombre, v[1].nodo.padre], ['leña', 'b']);
+});
+
+// --- lo que va pasando ---
+const porTipo = t => t.historial.map(e => [e.tipo, e.nombre, !!e.yo]);
+prueba('historial: al cargar no inventa nada; lo de fuera y lo mío se distinguen', () => {
+  const t = monta('<pm-tree compacto></pm-tree>'); t.nodos = obra; igual(t.historial, []);
+  t.pon({ id: 'c', estado: 'ok' }); t.muestra('b'); boton(t, 'Sí').click();
+  igual(porTipo(t), [['estado', 'licencia', false], ['respuesta', 'horno', true]]);
+});
+prueba('historial: quitar, renombrar y colgar de otra', () => {
+  const t = monta('<pm-tree></pm-tree>'); t.nodos = obra; t.pon({ id: 'a', nombre: 'barnizar' }); t.pon({ id: 'c', padre: 'b' }); t.quita('a');
+  igual(porTipo(t).map(x => x.slice(0, 2)), [['nombre', 'barnizar'], ['movida', 'licencia'], ['quitada', 'barnizar']]);
+});
+prueba('historial: subir una hermana se apunta una vez', () => {
+  const t = monta('<pm-tree compacto ordenable></pm-tree>'); t.nodos = obra; boton(t, 'Subir licencia').click();
+  igual(porTipo(t), [['movida', 'licencia', true]]);
+});
+prueba('historial: una tarea escrita a mano sale una vez, aunque lleguen datos a medias', () => {
+  const t = monta('<pm-tree compacto anadir barra></pm-tree>'); t.nodos = obra; boton(t, 'Añadir tarea').click();
+  t.nodos = obra.map(n => ({ ...n })); const i = de(t, 'input')[0]; cierto(i, 'los datos de fuera le han quitado el campo'); i.value = 'pan'; i.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+  igual(porTipo(t), [['nueva', 'pan', true]]);
+});
+prueba('historial: recuerda entre visitas y cuenta lo que ha cambiado', () => {
+  let t = monta('<pm-tree compacto recuerda="h"></pm-tree>'); t.nodos = obra;
+  t = monta('<pm-tree compacto recuerda="h"></pm-tree>'); t.nodos = obra.map(n => n.id === 'a' ? { ...n, estado: 'T' } : n);
+  igual(porTipo(t), [['estado', 'pintar', false]]);
+});
+prueba('eventos$ repite lo pasado y sigue en vivo', () => {
+  const t = monta('<pm-tree></pm-tree>'); t.nodos = obra; t.pon({ id: 'c', estado: 'R' }); const v = [];
+  const s = t.eventos$.map(e => e.nombre).subscribe(x => v.push(x)); t.anota({ texto: 'a mano', nombre: 'nota' }); s.unsubscribe(); t.anota({ nombre: 'ya no' });
+  igual(v, ['licencia', 'nota']);
+});
+prueba('plegado: sale cerrada la primera vez y luego manda quien mira', () => {
+  let t = monta('<pm-tree compacto recuerda="q"></pm-tree>'); const datos = [{ id: 'x', nombre: 'x', plegado: true }, { id: 'y', padre: 'x', nombre: 'y' }]; t.nodos = datos;
+  igual(nombres(t), ['x']); boton(t, 'Abrir x').click(); t.nodos = datos; igual(nombres(t), ['x', 'y']);
+  t = monta('<pm-tree compacto recuerda="q"></pm-tree>'); t.nodos = datos; igual(nombres(t), ['x', 'y']);
+});
+prueba('quien: se ve donde la rama cambia de manos', () => {
+  const t = monta('<pm-tree compacto></pm-tree>'); t.nodos = [{ id: '1', nombre: 'casa' }, { id: '2', padre: '1', nombre: 'web', quien: 'portfolio' }, { id: '3', padre: '2', nombre: 'fotos', quien: 'portfolio' }];
+  igual(de(t, '.quien').map(x => x.textContent), ['portfolio']);
+});
+prueba('org: la etiqueta :@nombre: dice quién, y la sangría de la página no estorba', () => {
+  const t = monta('<pm-tree compacto><script type="text/org">\n    * web :@portfolio:\n    ** DONE logo :diseño:\n  <\/script></pm-tree>');
+  igual(t.nodos.map(n => [n.nombre, n.quien ?? null, n.padre ?? null, n.estado]), [['web', 'portfolio', null, 'pendiente'], ['logo', null, 'web', 'hecho']]);
+});
+prueba('injerta: el árbol de otro cuelga de una tarea y no choca', () => {
+  const t = monta('<pm-tree></pm-tree>'); t.nodos = [{ id: 'a', nombre: 'mío' }];
+  const otro = [{ id: 'a', nombre: 'suyo' }, { id: 'b', padre: 'a', nombre: 'hijo' }]; t.injerta('a', otro, 'ses'); t.injerta('a', otro, 'ses');
+  igual(t.nodos.map(n => [n.id, n.padre ?? null]), [['a', null], ['ses:a', 'a'], ['ses:b', 'ses:a']]);
+});
+prueba('con anadir solo se quita lo que puso quien mira', () => {
+  const t = monta('<pm-tree compacto anadir></pm-tree>'); t.nodos = [...obra, { id: 'm', nombre: 'mía', mio: true }];
+  t.muestra('b'); cierto(!boton(t, 'Quitar horno'), 'deja quitar lo ajeno'); t.muestra('m'); cierto(boton(t, 'Quitar mía'), 'no deja quitar lo suyo'); boton(t, 'Quitar mía').click(); igual(t.nodos.length, 4);
+});
+prueba('+ Tarea: si todo cuelga de una raíz, la nueva va dentro', () => {
+  const t = monta('<pm-tree compacto anadir barra></pm-tree>'); t.nodos = obra; const v = oye(t); boton(t, 'Añadir tarea').click(); const i = de(t, 'input')[0]; i.value = 'pan'; i.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+  igual([v[0].nodo.padre, v[0].nodo.orden], ['o', 3]);
+});
+// --- la línea de tiempo ---
+const textos = l => [...l.shadowRoot.querySelectorAll('li span')].map(x => x.textContent);
+prueba('línea de tiempo: se conecta a un árbol, pinta lo pasado y sigue', async () => {
+  banco.innerHTML = '<pm-tree id="t1" compacto></pm-tree><pm-timeline de="t1"></pm-timeline>'; const t = banco.querySelector('pm-tree'), l = banco.querySelector('pm-timeline');
+  t.nodos = obra; t.pon({ id: 'c', estado: 'ok' }); await tic(); igual(textos(l), ['Hecho: licencia']);
+  await tic(); t.muestra('b'); boton(t, 'Sí').click(); await tic(); igual(textos(l), ['Contestaste «Sí» en «horno»', 'Hecho: licencia']);
+  l.shadowRoot.querySelectorAll('li button')[1].click(); cierto(de(t, '.det').length === 1 && t.abierto === 'c', 'al picar no abre la tarea');
+});
+prueba('línea de tiempo: con una lista suelta, lo último arriba y por días', () => {
+  const l = monta_('<pm-timeline></pm-timeline>'); l.eventos = [{ cuando: Date.now() - 864e5 * 3, texto: 'antes' }, { cuando: Date.now(), texto: 'ahora' }];
+  igual(textos(l), ['ahora', 'antes']); igual(l.shadowRoot.querySelectorAll('h3').length, 2); igual(l.shadowRoot.querySelector('h3').textContent, 'Hoy');
+});
+prueba('línea de tiempo: vale cualquier flujo con subscribe (un Subject)', async () => {
+  const l = monta_('<pm-timeline></pm-timeline>'); let sale; l.conecta({ subscribe(f) { sale = f; return { unsubscribe() { sale = null; } }; } });
+  sale({ cuando: Date.now(), texto: 'en vivo' }); await tic(); igual(textos(l), ['en vivo']);
+});
+// --- el conector de artifacts, con una base de datos de mentira ---
+function falso() {
+  const ops = [], subs = {};
+  const doc = ruta => ({ get: async () => ({ exists: false, data: () => ({}) }), set: async d => { ops.push(['set', ruta, d]); }, update: async d => { ops.push(['update', ruta, d]); }, delete: async () => { ops.push(['delete', ruta]); } });
+  const db = { doc, collection: n => ({ onSnapshot: ok => { subs[n] = ok; } }) };
+  const com = { canSendToClaude: async () => 'available', anchorFor: async () => ({}), sendToClaude: async x => { ops.push(['aviso', x.text]); return { threadId: 'h1' }; } };
+  window.claude = { use: async n => n === 'db' ? db : n === 'comments' ? com : null };
+  const manda = (n, docs) => subs[n]({ size: docs.length, docs: docs.map(({ id, ...d }) => ({ id, data: () => structuredClone(d) })), metadata: { fromCache: false } });
+  return { ops, subs, manda };
+}
+async function artifact(atributos) {
+  const f = falso(); banco.innerHTML = `<pm-tree-claude><pm-tree ${atributos}></pm-tree></pm-tree-claude>`; const t = banco.querySelector('pm-tree');
+  for (let i = 0; i < 40 && !f.subs.procesos; i++) await tic(); await tic();
+  return { ...f, t };
+}
+const enBase = obra.map((n, i) => ({ ...n, orden: i }));
+prueba('artifact: no pinta hasta tener tareas y respuestas, y junta las dos', async () => {
+  const a = await artifact('compacto'); a.manda('procesos', enBase); igual(a.t.nodos.length, 0);
+  a.manda('respuestas', [{ id: 'b', texto: 'Sí', vista: false }]); const b = a.t.nodos.find(n => n.id === 'b'); igual([b.respuesta, b.estado, a.t.historial.length], ['Sí', 'R', 0]);
+});
+prueba('artifact: contestar se guarda aparte y avisa a la sesión', async () => {
+  const a = await artifact('compacto comentable'); a.manda('respuestas', []); a.manda('procesos', enBase); a.t.muestra('b'); boton(a.t, 'No').click(); await tic();
+  igual(a.ops.filter(o => o[0] === 'set' && o[1] === 'respuestas/b').map(o => [o[2].texto, o[2].vista]), [['No', false]]);
+  cierto(a.ops.some(o => o[0] === 'aviso' && o[1] === 'horno: No'), 'no avisa'); igual(a.ops.filter(o => o[1]?.startsWith('procesos/')).length, 0, 'ha tocado las tareas:');
+});
+prueba('artifact: subir guarda solo el orden de las que cambian', async () => {
+  const a = await artifact('compacto ordenable'); a.manda('respuestas', []); a.manda('procesos', enBase); boton(a.t, 'Subir licencia').click(); await tic();
+  igual(a.ops.filter(o => o[0] === 'update').map(o => [o[1], Object.keys(o[2])]).sort(), [['procesos/a', ['orden']], ['procesos/b', ['orden']], ['procesos/c', ['orden']]].filter(x => a.ops.some(o => o[1] === x[0])));
+  cierto(a.ops.filter(o => o[0] === 'update').length >= 2, 'no ha guardado el orden');
+});
+prueba('artifact: una tarea nueva desde el móvil se guarda y me llega; quitarla la borra', async () => {
+  const a = await artifact('compacto anadir barra'); a.manda('respuestas', []); a.manda('procesos', enBase); boton(a.t, 'Añadir tarea').click();
+  const i = de(a.t, 'input')[0]; i.value = 'pan'; i.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true })); await tic();
+  const nueva = a.ops.find(o => o[0] === 'set' && o[1].startsWith('procesos/')); igual([nueva[2].nombre, nueva[2].mio, nueva[2].padre], ['pan', true, 'o']);
+  cierto(a.ops.some(o => o[0] === 'aviso' && o[1] === 'Tarea nueva: «pan», dentro de «obra».'), 'no avisa'); igual(a.ops.filter(o => o[0] === 'update').length, 0, 'ha reordenado sin hacer falta:');
+  const id = nueva[1].split('/')[1]; a.t.muestra(id); boton(a.t, 'Quitar pan').click(); await tic(); cierto(a.ops.some(o => o[0] === 'delete' && o[1] === 'procesos/' + id), 'no borra');
+});
+
+const lento = new URLSearchParams(location.search).has('lento'), lista = document.getElementById('lista'), cuenta = document.getElementById('cuenta');
+const espera = ms => new Promise(r => setTimeout(r, ms));
+let bien = 0;
+for (const [nombre, f] of pruebas) {
+  const li = document.createElement('li'), m = document.createElement('b'); m.textContent = '⬢'; li.append(m, nombre); li.className = 'va'; lista.append(li);
+  try { localStorage.clear(); banco.innerHTML = ''; await f(); bien++; li.className = ''; m.textContent = '✓'; }
+  catch (e) { fallos.push(nombre + ' → ' + e.message); li.className = 'mal'; m.textContent = '✗'; const s = document.createElement('small'); s.textContent = e.message; li.append(s); }
+  cuenta.textContent = `${bien} de ${pruebas.length}`;
+  if (lento) await espera(900);
+}
+cuenta.className = fallos.length ? 'mal' : 'ok'; cuenta.textContent = fallos.length ? `${bien} bien, ${fallos.length} mal` : `${bien} de ${pruebas.length} en verde`;
+window.resultado = { bien, mal: fallos.length, fallos };
+// al acabar, un árbol de verdad para jugar, con su línea de tiempo
+delete window.claude; localStorage.clear();
+document.getElementById('que').textContent = 'Ya puedes tocarlo tú';
+banco.innerHTML = '<pm-tree id="demo" compacto barra ordenable anadir comentable src="../lab/hoy.org"></pm-tree><h2 style="margin-top:24px">Lo que va pasando</h2><pm-timeline de="demo"></pm-timeline>';
+banco.querySelector('pm-tree').removeAttribute('ordenable');
+</script>

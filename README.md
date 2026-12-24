@@ -4,7 +4,7 @@ Mi colección de Web Components: piezas que nacen en proyectos reales y merecen 
 Sin framework y sin build. Se importan con una línea desde un CDN y
 funcionan en cualquier web: un proyecto Cohete, un Symfony, un HTML suelto.
 
-**Pruébalos en el lab:** https://pascualmg.github.io/web-components/lab/
+**Míralos funcionando:** https://pascualmg.github.io/web-components/lab/
 
 ## Usarlos
 
@@ -20,7 +20,7 @@ Solo lo que necesites:
 
 O todo de golpe: `import 'https://cdn.jsdelivr.net/gh/pascualmg/web-components@main/src/index.js';`
 
-Para producción, fija una versión en vez de `@main` (por ejemplo `@v0.1.0`).
+Para producción, fija una versión en vez de `@main` (por ejemplo `@v0.10.0`).
 
 ## Componentes
 
@@ -34,11 +34,24 @@ Para producción, fija una versión en vez de `@main` (por ejemplo `@v0.1.0`).
 | `<pm-reader>` | Herramientas de lectura para un artículo: tiempo de lectura, barra de progreso, índice, anclas y copiar código. Demo: `lab/reader.html`. |
 | `<pm-share>` | Botones para compartir (LinkedIn, X, WhatsApp, correo, copiar, hoja nativa). |
 | `<pm-repos>` | Repos públicos de GitHub en tarjetas (lenguaje, estrellas, actividad), curados con `only`. |
-| `<pm-tree>` | Árbol de tareas editable: estados, preguntas que se contestan desde el propio árbol, y temas. No guarda nada: avisa de cada cambio. |
+| `<pm-tree>` | Árbol de tareas: desde un `.org`, una lista markdown o JSON; preguntas que se contestan en el propio árbol, orden, modo móvil y temas. No guarda nada: avisa de cada cambio. |
+| `<pm-timeline>` | Lo que va pasando en un árbol (o en un flujo de RxJS), en una línea de tiempo. |
+| `<pm-tree-claude>` | Conecta un `pm-tree` con la base de datos y los comentarios de un artifact de Claude: contestas desde el móvil y la sesión se entera. |
 | `<pm-persist>` | Envuelve a otro componente y le da memoria en el navegador. No guarda hasta el primer cambio y avisa si cambia el punto de partida. |
 | `<pm-theme-toggle>` | Botón que rota entre temas y recuerda el elegido. |
 
 Cada fichero de `src/` explica en su cabecera sus atributos, propiedades y partes.
+
+## El árbol, en dos líneas
+
+```html
+<script type="module" src="https://cdn.jsdelivr.net/gh/pascualmg/web-components@v0.10.0/src/pm-tree.js"></script>
+<pm-tree compacto barra src="plan.org"></pm-tree>
+```
+
+`plan.org` son titulares y casillas: `DONE`, `NEXT`, `WAITING`, `TOCA` pintan el estado y la etiqueta `:@nombre:` dice
+quién lo lleva. Desde código: `arbol.addEventListener('cambio', …)` o, con RxJS, `from(arbol.eventos$)` (lo pasado y lo
+que venga).
 
 ## Diseño: tokens y partes
 
@@ -55,15 +68,20 @@ Quien diseña no necesita tocar JavaScript: tokens para lo global, `::part()` pa
 
 ## El lab
 
-`lab/` es un storybook de bolsillo, brutalista y sin dependencias: cada componente solo, con
-sus atributos y datos editables, selector de tema, un hueco para pegar tu CSS y verlo en vivo,
-y el snippet listo para copiar.
+`lab/` es el escaparate y el banco de pruebas, sin dependencias: todas las piezas funcionando y,
+de cada una, sus atributos y datos editables, los temas, un hueco para pegar tu CSS y verlo en
+vivo y el snippet listo para copiar.
 
 En local, cualquier servidor estático vale:
 
 ```sh
 python3 -m http.server 8000   # y abre http://localhost:8000/lab/
 ```
+
+## Pruebas
+
+`test/pm-tree.html` se abre en el navegador (con el servidor local de arriba) y pinta el resultado; con `?lento` se ven
+pasar una a una.
 
 ## Añadir un componente
 

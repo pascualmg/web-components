@@ -32,6 +32,7 @@
 // Nombre: botón en la barra ("👤 Anónimo"); al pulsarlo se edita en línea (Enter guarda,
 // Esc cancela). Se recuerda en localStorage['pm-chat-name'].
 // Partes: ::part(bar) ::part(name) ::part(author) ::part(messages) ::part(message) ::part(input) ::part(bubble)
+// En línea (sin floating) mide como mucho --pm-chat-height (440px) y la historia se recorre dentro.
 // Además cada mensaje lleva part="own", "history" o "system" según el caso (p. ej. ::part(message system)).
 // Tokens: --pm-bg --pm-surface --pm-text --pm-strong --pm-muted --pm-border --pm-accent
 //         --pm-on-accent --pm-radius --pm-font
@@ -73,8 +74,10 @@ export class PmChat extends PmElement {
     static styles = sheet(`
         :host { display: block; }
         .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+        /* en línea, con tope: la historia se recorre dentro, no estira la página */
+        :host(:not([floating])) .chat { max-height: var(--pm-chat-height, 440px); }
         .chat {
-            display: flex; flex-direction: column; height: 100%; min-height: 280px;
+            position: relative; display: flex; flex-direction: column; height: 100%; min-height: 280px;
             background: var(--pm-bg); color: var(--pm-text);
             border: 1px solid var(--pm-border); border-radius: var(--pm-radius); overflow: hidden;
         }

@@ -1,0 +1,6 @@
+* TODO la huerta
+** DONE comprar semillas
+** NEXT montar el riego :agua:
+** TOCA elegir tomates
+- [ ] cherry
+- [ ] de pera

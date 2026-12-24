@@ -1,0 +1,15 @@
+#+TITLE: un día en el enjambre
+* un día en el enjambre
+** DONE portfolio nuevo :@portfolio:
+*** DONE diseño y logotipo
+*** DONE las píldoras salen de un JSON
+*** DONE publicado
+** NEXT el árbol de tareas :@ambrosio:
+*** DONE una línea por tarea, pensado para el móvil
+*** DONE contestar desde el propio árbol
+*** DONE línea de tiempo con lo que va pasando
+*** NEXT crearlos en un momento
+*** WAITING compartirlos desde la web
+*** TODO lo mismo en Emacs, sobre el .org
+** DONE post: un artifact que te pregunta :@ambrosio:
+** TOCA elegir qué se enseña en el siguiente vídeo :@tú:
