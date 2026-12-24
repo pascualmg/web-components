@@ -1,6 +1,6 @@
 {
   "name": "@pascualmg/web-components",
-  "version": "0.10.0",
+  "version": "0.11.0",
   "description": "Web Components sin framework ni build, nacidos en proyectos reales. Con un lab para probarlos.",
   "type": "module",
   "main": "src/index.js",

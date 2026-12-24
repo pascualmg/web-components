@@ -38,6 +38,7 @@ Para producción, fija una versión en vez de `@main` (por ejemplo `@v0.10.0`).
 | `<pm-timeline>` | Lo que va pasando en un árbol (o en un flujo de RxJS), en una línea de tiempo. |
 | `<pm-tree-claude>` | Conecta un `pm-tree` con la base de datos y los comentarios de un artifact de Claude: contestas desde el móvil y la sesión se entera. |
 | `<pm-persist>` | Envuelve a otro componente y le da memoria en el navegador. No guarda hasta el primer cambio y avisa si cambia el punto de partida. |
+| `<pm-matrix>` | Convierte la página en una lluvia de signos, poco a poco, y la devuelve intacta. Se sale con un toque o con Escape. |
 | `<pm-theme-toggle>` | Botón que rota entre temas y recuerda el elegido. |
 
 Cada fichero de `src/` explica en su cabecera sus atributos, propiedades y partes.

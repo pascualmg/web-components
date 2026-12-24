@@ -15,3 +15,4 @@ import './pm-tree.js';
 import './pm-timeline.js';
 import './pm-tree-claude.js';
 import './pm-persist.js';
+import './pm-matrix.js';

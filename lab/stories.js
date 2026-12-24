@@ -106,6 +106,14 @@ export const stories = [
         slot: '<pm-tree editable><script type="application/json">[{"id":"1","nombre":"Mudanza"},{"id":"2","padre":"1","nombre":"Cajas","estado":"hecho"},{"id":"3","padre":"1","nombre":"Furgoneta"}]</script></pm-tree>',
     },
     {
+        tag: 'pm-matrix',
+        file: 'pm-matrix.js',
+        nombre: 'Matrix',
+        about: 'La página se vuelve lluvia de signos y luego vuelve intacta. Animación a pantalla completa; se sale con un toque o con Escape. Con «konami», también con el código Konami.',
+        attrs: { konami: false },
+        slot: '<button>Entrar en la Matrix</button>',
+    },
+    {
         tag: 'pm-modal',
         file: 'pm-modal.js',
         nombre: 'Modal',
