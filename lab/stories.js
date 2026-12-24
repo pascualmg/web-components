@@ -74,6 +74,13 @@ export const stories = [
         ],
     },
     {
+        tag: 'pm-persist',
+        file: 'pm-persist.js',
+        about: 'Le da memoria a otro componente. Marca una tarea y recarga: se acuerda. Aquí envuelve a un pm-tree.',
+        attrs: { clave: 'laboratorio', mudo: false },
+        slot: '<pm-tree editable><script type="application/json">[{"id":"1","nombre":"Mudanza"},{"id":"2","padre":"1","nombre":"Cajas","estado":"hecho"},{"id":"3","padre":"1","nombre":"Furgoneta"}]</script></pm-tree>',
+    },
+    {
         tag: 'pm-repos',
         file: 'pm-repos.js',
         about: 'Repos públicos de GitHub en tarjetas. Con only= los eliges y ordenas a mano.',

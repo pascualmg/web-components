@@ -10,8 +10,9 @@
 //   Con «te toca» y «pregunta», quien mira contesta desde el árbol. Opcionales: espera (a qué), que y sigue (textos), enlace y enlaceTexto.
 // Atributos: editable · tema = noche | papel | terminal (sin él, hereda las variables --pm-* de la página).
 // Desde código: .nodos (leer y poner), .pon({ id, ... }) crea o cambia una tarea, .quita(id).
-// Eventos: 'cambio' con detail = { tipo: 'crear' | 'editar' | 'mover' | 'quitar' | 'responder', nodo, nodos }.
-// No guarda nada: escucha 'cambio' y guárdalo donde quieras. Los datos entran como texto, nunca como HTML.
+// .estado (leer y poner) es lo mismo más las ramas plegadas: { nodos, plegados }.
+// Eventos: 'pliega' al abrir o cerrar una rama, y 'cambio' con detail = { tipo: 'crear' | 'editar' | 'mover' | 'quitar' | 'responder', nodo, nodos }.
+// No guarda nada: escucha 'cambio' y guárdalo donde quieras, o envuélvelo en <pm-persist>. Los datos entran como texto, nunca como HTML.
 (() => {
 const ESTADOS = ['pendiente', 'en marcha', 'en espera', 'te toca', 'hecho'], CORTO = { R: 'en marcha', S: 'en espera', T: 'te toca', ok: 'hecho' }, CLASE = { 'en marcha': 'marcha', 'en espera': 'espera', 'te toca': 'toca' };
 const estado = n => { const e = CORTO[n.estado] || n.estado; return ESTADOS.includes(e) ? e : 'pendiente'; };
@@ -37,6 +38,8 @@ class PmTree extends HTMLElement {
   get nodos() { return structuredClone(this.lista); }
   set nodos(ns) { this.puesto = true; const vistos = new Set(); this.lista = (Array.isArray(ns) ? ns : []).filter(n => n && n.id != null && !vistos.has(String(n.id)) && vistos.add(String(n.id))).map(n => ({ ...n, id: String(n.id), padre: n.padre == null ? undefined : String(n.padre) }));
     this.lista.forEach(n => { const paso = new Set([n.id]); let p = n; while (p?.padre != null) { const s = this.busca(p.padre); if (!s || paso.has(s.id)) { p.padre = undefined; break; } paso.add(s.id); p = s; } }); this.pinta(); }
+  get estado() { return { nodos: this.nodos, plegados: [...this.plegados] }; }
+  set estado(e) { this.plegados = new Set((e?.plegados || []).map(String)); this.nodos = e?.nodos; }
   get data() { return this.nodos; }
   set data(ns) { this.nodos = ns; }
   busca(id) { return this.lista.find(n => n.id === String(id)); }
@@ -73,7 +76,7 @@ class PmTree extends HTMLElement {
     else if (n.pregunta && est === 'te toca') { const ops = el('div'); (n.opciones?.length ? n.opciones : ['Sí', 'No']).forEach(o => ops.append(boton('', String(o), '', () => { n.respuesta = String(o); n.estado = 'en marcha'; this.avisa('responder', n); this.pinta(['.n,.e', n.id]); }))); c.append(el('div', 'q', el('p', '', String(n.pregunta)), ops)); }
     const f = el('div', 'fila', e, c); li.append(f);
     if (edit && this.editando !== n.id) f.append(el('div', 'h', boton('', '+', 'Añadir dentro de ' + nombre, () => this.nueva(n.id)), boton('', '×', 'Quitar ' + nombre, () => { const copia = { ...n }; this.quita(n.id); this.avisa('quitar', copia); })));
-    if (hs.length) { const ab = !this.plegados.has(n.id), p = boton('p', '', (ab ? 'Plegar ' : 'Abrir ') + nombre, () => { ab ? this.plegados.add(n.id) : this.plegados.delete(n.id); this.pinta(['.p', n.id]); }); p.setAttribute('aria-expanded', ab); f.append(p); if (ab) li.append(el('ul', '', ...hs.map(h => this.fila(h, nivel + 1)))); }
+    if (hs.length) { const ab = !this.plegados.has(n.id), p = boton('p', '', (ab ? 'Plegar ' : 'Abrir ') + nombre, () => { ab ? this.plegados.add(n.id) : this.plegados.delete(n.id); this.pinta(['.p', n.id]); this.dispatchEvent(new CustomEvent('pliega', { bubbles: true, composed: true, detail: { id: n.id, abierto: !ab } })); }); p.setAttribute('aria-expanded', ab); f.append(p); if (ab) li.append(el('ul', '', ...hs.map(h => this.fila(h, nivel + 1)))); }
     return li;
   }
   foco([sel, id]) { [...this.shadowRoot.querySelectorAll('li')].find(l => l.dataset.id === id)?.querySelector(sel)?.focus({ preventScroll: true }); }

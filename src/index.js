@@ -12,3 +12,4 @@ export { PmReader } from './pm-reader.js';
 export { PmShare } from './pm-share.js';
 export { PmRepos } from './pm-repos.js';
 import './pm-tree.js';
+import './pm-persist.js';

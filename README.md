@@ -35,6 +35,7 @@ Para producción, fija una versión en vez de `@main` (por ejemplo `@v0.1.0`).
 | `<pm-share>` | Botones para compartir (LinkedIn, X, WhatsApp, correo, copiar, hoja nativa). |
 | `<pm-repos>` | Repos públicos de GitHub en tarjetas (lenguaje, estrellas, actividad), curados con `only`. |
 | `<pm-tree>` | Árbol de tareas editable: estados, preguntas que se contestan desde el propio árbol, y temas. No guarda nada: avisa de cada cambio. |
+| `<pm-persist>` | Envuelve a otro componente y le da memoria en el navegador. No guarda hasta el primer cambio y avisa si cambia el punto de partida. |
 | `<pm-theme-toggle>` | Botón que rota entre temas y recuerda el elegido. |
 
 Cada fichero de `src/` explica en su cabecera sus atributos, propiedades y partes.
