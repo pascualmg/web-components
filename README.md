@@ -34,6 +34,7 @@ Para producción, fija una versión en vez de `@main` (por ejemplo `@v0.1.0`).
 | `<pm-reader>` | Herramientas de lectura para un artículo: tiempo de lectura, barra de progreso, índice, anclas y copiar código. Demo: `lab/reader.html`. |
 | `<pm-share>` | Botones para compartir (LinkedIn, X, WhatsApp, correo, copiar, hoja nativa). |
 | `<pm-repos>` | Repos públicos de GitHub en tarjetas (lenguaje, estrellas, actividad), curados con `only`. |
+| `<pm-tree>` | Árbol de tareas editable: estados, preguntas que se contestan desde el propio árbol, y temas. No guarda nada: avisa de cada cambio. |
 | `<pm-theme-toggle>` | Botón que rota entre temas y recuerda el elegido. |
 
 Cada fichero de `src/` explica en su cabecera sus atributos, propiedades y partes.

@@ -59,6 +59,21 @@ export const stories = [
         attrs: { url: 'https://pascualmg.dev/blog/pascual/cqrs-sin-humo-con-un-ejemplo-real-en-cohete', text: 'CQRS sin humo', heading: 'Comparte este post' },
     },
     {
+        tag: 'pm-tree',
+        file: 'pm-tree.js',
+        about: 'Árbol de tareas: de la lista de la compra al plan de un proyecto. Se edita, se pregunta y se contesta desde el propio árbol.',
+        attrs: { editable: true, tema: '' },
+        data: [
+            {"id":"1","nombre":"Lanzar la tienda"},
+            {"id":"2","padre":"1","nombre":"Catálogo","estado":"hecho"},
+            {"id":"3","padre":"1","nombre":"Pagos"},
+            {"id":"4","padre":"3","nombre":"Pagar con tarjeta","estado":"hecho"},
+            {"id":"5","padre":"3","nombre":"Devoluciones","estado":"te toca","pregunta":"¿Cuántos días damos para devolver?","opciones":["14","30"]},
+            {"id":"6","padre":"1","nombre":"Envíos","estado":"en marcha"},
+            {"id":"7","padre":"1","nombre":"Avisar a los clientes"},
+        ],
+    },
+    {
         tag: 'pm-repos',
         file: 'pm-repos.js',
         about: 'Repos públicos de GitHub en tarjetas. Con only= los eliges y ordenas a mano.',
