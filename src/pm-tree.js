@@ -9,6 +9,10 @@
 //   estado: 'pendiente' (si no se dice) | 'en marcha' | 'en espera' | 'te toca' | 'hecho'; valen también R, S, T y ok.
 //   Con «te toca» y «pregunta», quien mira contesta desde el árbol. Opcionales: espera (a qué), que y sigue (textos), enlace y enlaceTexto.
 // Atributos: editable · tema = noche | papel | terminal (sin él, hereda las variables --pm-* de la página).
+//   compacto: una línea por tarea y el resto al picar (pensado para el móvil; no es para editar nombres).
+//   Con compacto: ordenable (subir y bajar entre hermanas) y comentable (contestar con tus palabras en cualquier tarea).
+//   Campos extra en compacto: video (https o ruta relativa) y leida (la respuesta ya se ha leído).
+//   Código: .primera() (la primera «te toca» de arriba abajo), .muestra(id), .di(id, texto) (aviso bajo la tarea). Evento 'abre'.
 // Desde código: .nodos (leer y poner), .pon({ id, ... }) crea o cambia una tarea, .quita(id).
 // .estado (leer y poner) es lo mismo más las ramas plegadas: { nodos, plegados }.
 // Eventos: 'pliega' al abrir o cerrar una rama, y 'cambio' con detail = { tipo: 'crear' | 'editar' | 'mover' | 'quitar' | 'responder', nodo, nodos }.
@@ -27,12 +31,19 @@ li{position:relative}ul ul>li::before{content:'';position:absolute;left:-19px;to
 .q{margin:6px 0 8px;padding:12px 14px;border-left:4px solid var(--o)}.q p{margin:0 0 10px;color:var(--s)}.q div{display:flex;flex-wrap:wrap;gap:8px}.q button,.mas{border:1px solid var(--l);border-radius:8px;padding:8px 14px;color:var(--s)}.q button:hover,.mas:hover{border-color:var(--a)}
 .p{flex:none;width:28px;height:36px;color:var(--m)}.p::before{content:'';display:inline-block;width:8px;height:8px;border:solid currentColor;border-width:0 2px 2px 0;transform:translateY(-2px) rotate(45deg);transition:transform .2s}.p[aria-expanded=false]::before{transform:rotate(-45deg)}
 .h{flex:none;display:flex;opacity:0;transition:opacity .15s}.fila:hover .h,.fila:focus-within .h{opacity:1}.h button{width:34px;height:36px;font-size:20px;color:var(--m)}.h button:hover{color:var(--s)}@media(hover:none){.h{opacity:1}}
-input{width:100%;font:inherit;font-size:16px;color:var(--s);background:transparent;border:0;border-bottom:2px solid var(--a);padding:2px 0;border-radius:0}.mas{margin-top:12px}.ayuda{margin:10px 0 0;font-size:14px;color:var(--m)}@container(max-width:460px){ul ul{padding-left:20px}ul ul>li::before{left:-11px;width:9px}ul ul>li:not(:last-child)::after{left:-11px}.ayuda.teclas{display:none}}@media(prefers-reduced-motion:reduce){*{transition:none!important}}`;
+input{width:100%;font:inherit;font-size:16px;color:var(--s);background:transparent;border:0;border-bottom:2px solid var(--a);padding:2px 0;border-radius:0}.mas{margin-top:12px}.ayuda{margin:10px 0 0;font-size:14px;color:var(--m)}@container(max-width:460px){ul ul{padding-left:20px}ul ul>li::before{left:-11px;width:9px}ul ul>li:not(:last-child)::after{left:-11px}.ayuda.teclas{display:none}}:host([compacto]) .fila{align-items:center}:host([compacto]) .fila{cursor:pointer}:host([compacto]) .c{padding:0}:host([compacto]) .n{display:block;width:100%;min-height:40px}
+.lado{flex:none;max-width:38%;text-align:right;font-size:13px;line-height:1.25;color:var(--m)}.lado.pide{background:var(--o);color:var(--f);font-weight:700;border-radius:6px;padding:4px 9px}
+.o{flex:none;display:flex;gap:5px}.o button{width:34px;height:42px;border:1px solid var(--l);border-radius:8px;font-size:11px;color:var(--s)}.o button:disabled{opacity:.22}:host([ordenable]) .lado,:host([ordenable]) .k{display:none}
+.det{display:grid;gap:11px;margin:2px 0 14px;padding:14px;border-radius:12px;background:var(--pm-fill,rgba(127,127,127,.14))}.det p{margin:0}.det .preg{color:var(--s);font-weight:600}.det .nota,.det .dicho{font-size:14px;color:var(--m)}.det .dicho{color:var(--b)}
+.ops{display:flex;flex-wrap:wrap;gap:8px}.ops button,.envia{border:1px solid var(--l);border-radius:8px;padding:10px 14px;min-height:44px;color:var(--s)}.ops button[aria-pressed=true]{background:var(--o);border-color:var(--o);color:var(--f);font-weight:700}.envia{justify-self:start}
+textarea{width:100%;font:inherit;font-size:16px;color:var(--s);background:transparent;border:1px solid var(--l);border-radius:8px;padding:10px;resize:vertical}textarea:focus-visible{outline:2px solid var(--a)}video{display:block;width:100%;max-height:70vh;border-radius:8px;background:#000}
+:host([compacto]) .marcha>.fila .e i{animation:late 2.4s ease-in-out infinite}@keyframes late{50%{opacity:.45}}.det.entra{animation:entra .22s ease-out}@keyframes entra{from{opacity:0;transform:translateY(-6px)}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}`;
 const el = (t, c, ...h) => { const n = document.createElement(t); if (c) n.className = c; n.append(...h.filter(x => x != null && x !== '')); return n; };
 const boton = (c, texto, nombre, f) => { const b = el('button', c, texto); b.type = 'button'; if (nombre) { b.setAttribute('aria-label', nombre); b.title = nombre; } b.onclick = f; return b; };
 class PmTree extends HTMLElement {
-  static observedAttributes = ['editable'];
-  constructor() { super(); this.attachShadow({ mode: 'open' }); this.lista = []; this.plegados = new Set(); }
+  static observedAttributes = ['editable', 'compacto', 'ordenable', 'comentable'];
+  constructor() { super(); this.attachShadow({ mode: 'open' }); this.lista = []; this.plegados = new Set(); this.abierto = null; this.borradores = new Map(); this.avisos = new Map(); this.videos = new Map(); }
   connectedCallback() { const s = this.querySelector('script[type="application/json"]'); if (s && !this.puesto) { try { this.nodos = JSON.parse(s.textContent); } catch (e) { console.error('pm-tree: el JSON no vale', e); } } this.pinta(); }
   attributeChangedCallback() { if (this.isConnected) this.pinta(); }
   get nodos() { return structuredClone(this.lista); }
@@ -79,11 +90,55 @@ class PmTree extends HTMLElement {
     if (hs.length) { const ab = !this.plegados.has(n.id), p = boton('p', '', (ab ? 'Plegar ' : 'Abrir ') + nombre, () => { ab ? this.plegados.add(n.id) : this.plegados.delete(n.id); this.pinta(['.p', n.id]); this.dispatchEvent(new CustomEvent('pliega', { bubbles: true, composed: true, detail: { id: n.id, abierto: !ab } })); }); p.setAttribute('aria-expanded', ab); f.append(p); if (ab) li.append(el('ul', '', ...hs.map(h => this.fila(h, nivel + 1)))); }
     return li;
   }
-  foco([sel, id]) { [...this.shadowRoot.querySelectorAll('li')].find(l => l.dataset.id === id)?.querySelector(sel)?.focus({ preventScroll: true }); }
-  pinta(foco) { if (!this.isConnected) return; const edit = this.hasAttribute('editable');
-    const cosas = [el('style', '', css), el('ul', '', ...this.hijos(undefined).map(n => this.fila(n, 0)))];
-    if (edit) cosas.push(boton('mas', 'Añadir tarea', '', () => this.nueva(undefined)), el('p', 'ayuda teclas', 'Al escribir: Intro, otra tarea; Tab, meterla dentro; Alt y flechas, moverla.'));
-    this.shadowRoot.replaceChildren(...cosas); if (foco) this.foco(foco); }
+  // --- compacto: una línea por tarea y el resto al picar ---
+  emite(tipo, detail) { this.dispatchEvent(new CustomEvent(tipo, { bubbles: true, composed: true, detail })); }
+  primera() { const h = id => this.hijos(id).flatMap(n => this.hijos(n.id).length ? h(n.id) : [n]); return h(undefined).find(n => estado(n) === 'te toca') || null; }
+  muestra(id) { const n = this.busca(id); if (!n) return; for (let p = n; p?.padre != null; p = this.busca(p.padre)) this.plegados.delete(p.padre); this.abierto = n.id; this.pinta(['.n', n.id]); this.renglon(n.id)?.scrollIntoView({ block: 'start' }); this.emite('abre', { id: n.id }); }
+  di(id, texto) { this.avisos.set(String(id), texto); this.pinta(); }
+  pliega(id) { const abre = this.plegados.has(id); abre ? this.plegados.delete(id) : this.plegados.add(id); this.pinta(['.n', id]); this.emite('pliega', { id, abierto: abre }); }
+  abre(id) { this.abierto = this.abierto === id ? null : id; this.pinta(['.n', id]); this.emite('abre', { id: this.abierto }); }
+  responde(n, texto) { n.respuesta = texto; delete n.leida; if (estado(n) === 'te toca') n.estado = 'en marcha'; this.borradores.delete(n.id); this.avisos.delete(n.id); this.avisa('responder', n); this.pinta(['.n', n.id]); }
+  detalle(n) {
+    const d = el('div', 'det'), ops = n.opciones || [];
+    [n.nota, n.que].filter(Boolean).forEach(t => d.append(el('p', '', String(t))));
+    if (/^(https:\/\/|[\w-][\w./-]*$)/.test(n.video || '')) { let v = this.videos.get(n.video); if (!v) { v = el('video'); v.controls = true; v.playsInline = true; v.preload = 'metadata'; v.src = n.video; this.videos.set(n.video, v); } d.append(v); }
+    if (n.pregunta) d.append(el('p', 'preg', String(n.pregunta)));
+    if (ops.length) d.append(el('div', 'ops', ...ops.map(o => { const b = boton('', String(o), '', () => this.responde(n, String(o))); b.setAttribute('aria-pressed', String(n.respuesta === String(o))); return b; })));
+    if (this.hasAttribute('comentable')) { const t = el('textarea'); t.rows = 2; t.value = this.borradores.get(n.id) || ''; t.placeholder = ops.length ? 'O dímelo con tus palabras' : n.pregunta ? 'Con tus palabras. Puedes dictarlo' : '¿Me dices algo de esto?'; t.setAttribute('aria-label', t.placeholder); t.oninput = () => this.borradores.set(n.id, t.value);
+      d.append(t, boton('envia', 'Enviar', '', () => { const v = t.value.trim(); if (v) this.responde(n, v); else t.focus(); })); }
+    const dicho = this.avisos.get(n.id) || (n.respuesta && `${n.leida ? 'Leído. Dijiste' : 'Tu respuesta'}: «${n.respuesta}»`);
+    if (dicho) d.append(el('p', 'dicho', dicho));
+    if (n.sigue) d.append(el('p', 'nota', 'Sigue: ' + n.sigue));
+    if (/^https:\/\//.test(n.enlace || '')) { const a = el('a', '', n.enlaceTexto || 'Abrir'); a.href = n.enlace; a.target = '_blank'; a.rel = 'noopener'; d.append(a); }
+    return d;
+  }
+  filaCorta(n, nivel) {
+    const hs = this.hijos(n.id), est = estado(n), nombre = n.nombre || 'Sin nombre', plegada = this.plegados.has(n.id), abierta = this.abierto === n.id, conDetalle = !hs.length || !!(n.que || n.nota || n.pregunta || n.enlace || n.video);
+    const li = el('li', [CLASE[est] || est, nivel ? '' : 'raiz'].join(' ').trim()); li.dataset.id = n.id;
+    const e = el('span', 'e', el('i')); e.setAttribute('role', 'img'); e.setAttribute('aria-label', est);
+    const nom = boton('n', nombre, '', () => conDetalle ? this.abre(n.id) : this.pliega(n.id)); if (conDetalle) nom.setAttribute('aria-expanded', String(abierta));
+    if (hs.length) { const h = this.hojas(n); nom.append(el('span', 'k', `${h.filter(x => estado(x) === 'hecho').length} de ${h.length}`)); }
+    const lado = hs.length ? (plegada && this.hojas(n).some(x => estado(x) === 'te toca') ? 'te toca' : '') : est === 'te toca' ? est : est === 'en espera' ? String(n.espera || est) : est === 'en marcha' ? est : '';
+    const f = el('div', 'fila', e, el('div', 'c', nom), lado && el('span', lado === 'te toca' ? 'lado pide' : 'lado', lado)); li.append(f);
+    f.onclick = ev => { if (!ev.target.closest('button,a')) nom.click(); };
+    if (this.hasAttribute('ordenable') && nivel) { const h = this.hijos(n.padre), i = h.indexOf(n), va = (p, cual) => () => { if (this.mueve(n, p)) { this.avisa('mover', n); this.pinta([cual, n.id]); } };
+      const sube = boton('sube', '▲', 'Subir ' + nombre, va(-1, '.sube')), baja = boton('baja', '▼', 'Bajar ' + nombre, va(1, '.baja')); sube.disabled = !i; baja.disabled = i === h.length - 1; f.append(el('div', 'o', sube, baja)); }
+    if (hs.length) { const p = boton('p', '', (plegada ? 'Abrir ' : 'Plegar ') + nombre, () => this.pliega(n.id)); p.setAttribute('aria-expanded', String(!plegada)); f.append(p); }
+    if (abierta && conDetalle) { const d = this.detalle(n); if (this.pintado !== n.id) d.classList.add('entra'); li.append(d); }
+    if (hs.length && !plegada) li.append(el('ul', '', ...hs.map(h => this.filaCorta(h, nivel + 1))));
+    return li;
+  }
+  renglon(id) { return [...this.shadowRoot.querySelectorAll('li')].find(l => l.dataset.id === id); }
+  foco([sel, id]) { this.renglon(id)?.querySelector(sel)?.focus({ preventScroll: true }); }
+  pinta(foco) { if (!this.isConnected) return; const edit = this.hasAttribute('editable'), corto = this.hasAttribute('compacto');
+    const act = this.shadowRoot.activeElement, escribe = act?.tagName === 'TEXTAREA' ? { id: act.closest('li').dataset.id, a: act.selectionStart, b: act.selectionEnd } : null;
+    const antes = new Map(corto && this.hasAttribute('ordenable') && !matchMedia('(prefers-reduced-motion: reduce)').matches ? [...this.shadowRoot.querySelectorAll('.fila')].map(f => [f.parentElement.dataset.id, f.getBoundingClientRect().top]) : []);
+    const cosas = [el('style', '', css), el('ul', '', ...this.hijos(undefined).map(n => corto ? this.filaCorta(n, 0) : this.fila(n, 0)))];
+    if (edit && !corto) cosas.push(boton('mas', 'Añadir tarea', '', () => this.nueva(undefined)), el('p', 'ayuda teclas', 'Al escribir: Intro, otra tarea; Tab, meterla dentro; Alt y flechas, moverla.'));
+    this.shadowRoot.replaceChildren(...cosas); this.pintado = this.abierto; if (foco) this.foco(foco);
+    if (escribe) { const t = this.renglon(escribe.id)?.querySelector('textarea'); if (t) { t.focus({ preventScroll: true }); t.setSelectionRange(escribe.a, escribe.b); } }
+    // las filas se deslizan desde donde estaban: al reordenar se ve quién adelanta a quién
+    if (antes.size) this.shadowRoot.querySelectorAll('.fila').forEach(f => { const y = antes.get(f.parentElement.dataset.id); if (y === undefined) return f.animate([{ opacity: 0 }, { opacity: 1 }], 220); const d = y - f.getBoundingClientRect().top; if (Math.abs(d) > 1) f.animate([{ transform: `translateY(${d}px)` }, { transform: 'none' }], { duration: 300, easing: 'cubic-bezier(.2,.8,.2,1)' }); }); }
 }
 if (!customElements.get('pm-tree')) customElements.define('pm-tree', PmTree);
 })();
