@@ -21,8 +21,10 @@
 // Desde código: .nodos (leer y poner), .pon({ id, ... }), .quita(id), .primera() (la primera «te toca»), .muestra(id),
 //   .di(id, texto) (aviso bajo la tarea), .aTexto() (lista de markdown que vuelve a entrar), .estado ({ nodos, plegados }),
 //   .injerta(padre, nodos, prefijo) (colgar el árbol de otro de una tarea) y customElements.get('pm-tree').desdeTexto(org o markdown).
+//   .pliegaTodo(id?) y .despliegaTodo(id?): todo el árbol, o la rama que cuelga de id. .senala(id | null): la deja marcada.
 // Eventos: 'cambio' { tipo: 'crear' | 'editar' | 'mover' | 'quitar' | 'responder', nodo, nodos } (lo que hace quien mira),
 //   'datos' (la lista, cada vez que cambia), 'evento' (un suceso para la línea de tiempo), 'abre', 'pliega' y 'fallo'.
+//   De plegar o desplegar todo sale un solo 'pliega' { id (o null), abierto, todo: true }.
 // Como flujos: .cambios$, .nodos$, .toca$ y .eventos$ (guarda lo pasado y lo repite al que se conecta, como un
 //   ReplaySubject), con subscribe, map, filter y distinct. Valen para RxJS con from(). Lo que ha pasado: .historial,
 //   .anota({ texto }) para añadir, y <pm-timeline de="id-del-árbol"> para verlo.
@@ -69,7 +71,8 @@ input{width:100%;font:inherit;font-size:16px;color:var(--s);background:transpare
 .ops{display:flex;flex-wrap:wrap;gap:8px}.ops button,.envia{border:1px solid var(--l);border-radius:8px;padding:10px 14px;min-height:44px;color:var(--s)}.ops button[aria-pressed=true]{background:var(--o);border-color:var(--o);color:var(--f);font-weight:700}.envia{justify-self:start}
 textarea{width:100%;font:inherit;font-size:16px;color:var(--s);background:transparent;border:1px solid var(--l);border-radius:8px;padding:10px;resize:vertical}textarea:focus-visible{outline:2px solid var(--a)}video{display:block;width:100%;max-height:70vh;border-radius:8px;background:#000}
 :host([compacto]) .marcha>.fila .e i{animation:late 2.4s ease-in-out infinite}@keyframes late{50%{opacity:.45}}.det.entra{animation:entra .22s ease-out}@keyframes entra{from{opacity:0;transform:translateY(-6px)}}
-@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}`;
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+.senalada>.fila{background:var(--pm-fill,rgba(127,127,127,.14));box-shadow:inset 3px 0 0 var(--a);border-radius:6px}`;
 const el = (t, c, ...h) => { const n = document.createElement(t); if (c) n.className = c; n.append(...h.filter(x => x != null && x !== '')); return n; };
 const boton = (c, texto, nombre, f) => { const b = el('button', c, texto); b.type = 'button'; if (nombre) { b.setAttribute('aria-label', nombre); b.title = nombre; } b.onclick = f; return b; };
 class PmTree extends HTMLElement {
@@ -194,6 +197,17 @@ class PmTree extends HTMLElement {
     if (hs.length) { const ab = !this.plegados.has(n.id), p = boton('p', '', (ab ? 'Plegar ' : 'Abrir ') + nombre, () => { ab ? this.plegados.add(n.id) : this.plegados.delete(n.id); this.apunta(); this.pinta(['.p', n.id]); this.emite('pliega', { id: n.id, abierto: !ab }); }); p.setAttribute('aria-expanded', ab); f.append(p); if (ab) li.append(el('ul', '', ...hs.map(h => this.fila(h, nivel + 1)))); }
     return li;
   }
+  // --- todo de golpe, y la tarea señalada desde fuera ---
+  pliegaTodo(id) { this.dobla(id, false); }
+  despliegaTodo(id) { this.dobla(id, true); }
+  dobla(id, abierto) { const sub = n => [n, ...this.hijos(n.id).flatMap(sub)], base = id == null ? null : this.busca(id);
+    const padres = (id == null ? this.lista : base ? sub(base) : []).filter(n => this.hijos(n.id).length); if (!padres.length) return;
+    padres.forEach(n => abierto ? this.plegados.delete(n.id) : this.plegados.add(n.id));
+    // lo abierto que queda escondido se cierra
+    for (let p = this.busca(this.abierto); p?.padre != null; p = this.busca(p.padre)) if (this.plegados.has(p.padre)) { this.abierto = null; break; }
+    this.apunta(); this.pinta(); this.emite('pliega', { id: id == null ? null : String(id), abierto, todo: true }); }
+  senala(id) { this.senalada = id == null ? null : String(id); this.marcaSenal(); }
+  marcaSenal() { this.shadowRoot.querySelectorAll('li').forEach(l => { const si = l.dataset.id === this.senalada, n = l.querySelector(':scope > .fila .n'); l.classList.toggle('senalada', si); si ? n?.setAttribute('aria-current', 'true') : n?.removeAttribute('aria-current'); }); }
   // --- compacto: una línea por tarea y el resto al picar ---
   primera() { const h = id => this.hijos(id).flatMap(n => [n, ...h(n.id)]), t = h(undefined).filter(n => estado(n) === 'te toca'); return t.find(n => n.pregunta || !this.hijos(n.id).length) || t[0] || null; }
   // quién lleva la rama: se enseña donde cambia de manos
@@ -254,7 +268,7 @@ class PmTree extends HTMLElement {
     const antes = new Map(corto && this.hasAttribute('ordenable') && !matchMedia('(prefers-reduced-motion: reduce)').matches ? [...this.shadowRoot.querySelectorAll('.fila')].map(f => [f.parentElement.dataset.id, f.getBoundingClientRect().top]) : []);
     const cosas = [el('style', '', css), this.hasAttribute('barra') ? this.barra() : null, el('ul', '', ...this.hijos(undefined).map(n => corto ? this.filaCorta(n, 0) : this.fila(n, 0)))].filter(Boolean);
     if (edit && !corto) cosas.push(boton('mas', 'Añadir tarea', '', () => this.nueva(undefined)), el('p', 'ayuda teclas', 'Al escribir: Intro, otra tarea; Tab, meterla dentro; Alt y flechas, moverla.'));
-    this.pintando = true; this.shadowRoot.replaceChildren(...cosas); this.pintando = false; this.pintado = this.abierto; if (foco) this.foco(foco);
+    this.pintando = true; this.shadowRoot.replaceChildren(...cosas); this.pintando = false; this.pintado = this.abierto; this.marcaSenal(); if (foco) this.foco(foco);
     if (escribe) { const t = this.renglon(escribe.id)?.querySelector(escribe.que); if (t) { t.value = escribe.v; t.focus({ preventScroll: true }); t.setSelectionRange(escribe.a, escribe.b); } }
     // las filas se deslizan desde donde estaban: al reordenar se ve quién adelanta a quién
     if (antes.size) this.shadowRoot.querySelectorAll('.fila').forEach(f => { const y = antes.get(f.parentElement.dataset.id); if (y === undefined) return f.animate([{ opacity: 0 }, { opacity: 1 }], 220); const d = y - f.getBoundingClientRect().top; if (Math.abs(d) > 1) f.animate([{ transform: `translateY(${d}px)` }, { transform: 'none' }], { duration: 300, easing: 'cubic-bezier(.2,.8,.2,1)' }); }); }

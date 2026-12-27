@@ -32,6 +32,18 @@ export function define(tag, klass) {
     return klass;
 }
 
+// A quién acompaña una pieza: el elemento con id = atributo `de` o, sin él, el primer custom element que lleva dentro.
+export async function objetivo(host) {
+    const id = host.getAttribute('de');
+    const mira = () => id
+        ? host.getRootNode().getElementById?.(id) || document.getElementById(id)
+        : [...host.children].find((h) => h.localName.includes('-'));
+    if (!mira() && document.readyState === 'loading') await new Promise((r) => document.addEventListener('DOMContentLoaded', r, { once: true }));
+    const t = mira();
+    if (t) await customElements.whenDefined(t.localName);
+    return t || null;
+}
+
 // TOKENS. Todo el diseño de la librería cuelga de estas variables --pm-*.
 // Se declaran UNA vez en el documento con :where(:root) (especificidad cero), así que
 // cualquiera las pisa desde fuera:   body { --pm-accent: hotpink; }
