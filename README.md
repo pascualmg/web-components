@@ -36,6 +36,10 @@ Para producción, fija una versión en vez de `@main` (por ejemplo `@v0.10.0`).
 | `<pm-repos>` | Repos públicos de GitHub en tarjetas (lenguaje, estrellas, actividad), curados con `only`. |
 | `<pm-tree>` | Árbol de tareas: desde un `.org`, una lista markdown o JSON; preguntas que se contestan en el propio árbol, orden, modo móvil y temas. No guarda nada: avisa de cada cambio. |
 | `<pm-timeline>` | Lo que va pasando en un árbol (o en un flujo de RxJS), en una línea de tiempo. |
+| `<pm-plan>` | El árbol y su línea de tiempo en una pieza, sobre los mismos datos: tocar en uno señala en el otro, todo se pliega y sale un solo evento `elige`. |
+| `<pm-tally>` | Cuánto va hecho de un árbol y cuántas tareas hay en cada estado; tocar uno lleva a la siguiente. |
+| `<pm-fold>` | «Plegar todo» y «Desplegar todo» para un árbol, una línea de tiempo o un plan. |
+| `<pm-hex>` | El hexágono de estado, suelto. |
 | `<pm-tree-claude>` | Conecta un `pm-tree` con la base de datos y los comentarios de un artifact de Claude: contestas desde el móvil y la sesión se entera. |
 | `<pm-persist>` | Envuelve a otro componente y le da memoria en el navegador. No guarda hasta el primer cambio y avisa si cambia el punto de partida. |
 | `<pm-matrix>` | Convierte la página en una lluvia de signos, poco a poco, y la devuelve intacta. Se sale con un toque o con Escape. |
@@ -53,6 +57,18 @@ Cada fichero de `src/` explica en su cabecera sus atributos, propiedades y parte
 `plan.org` son titulares y casillas: `DONE`, `NEXT`, `WAITING`, `TOCA` pintan el estado y la etiqueta `:@nombre:` dice
 quién lo lleva. Desde código: `arbol.addEventListener('cambio', …)` o, con RxJS, `from(arbol.eventos$)` (lo pasado y lo
 que venga).
+
+## El plan: árbol y tiempo juntos
+
+```html
+<script type="module" src="https://cdn.jsdelivr.net/gh/pascualmg/web-components@main/src/pm-plan.js"></script>
+<pm-plan compacto barra src="plan.org"></pm-plan>
+<script type="module">
+  const plan = document.querySelector('pm-plan');
+  plan.addEventListener('elige', e => console.log(e.detail.id, e.detail.desde));
+  // o con RxJS: from(plan.elige$), from(plan.pliega$), from(plan.cambios$), from(plan.eventos$)
+</script>
+```
 
 ## Diseño: tokens y partes
 
@@ -81,7 +97,7 @@ python3 -m http.server 8000   # y abre http://localhost:8000/lab/
 
 ## Pruebas
 
-`test/pm-tree.html` se abre en el navegador (con el servidor local de arriba) y pinta el resultado; con `?lento` se ven
+`test/pm-tree.html` y `test/pm-plan.html` se abren en el navegador (con el servidor local de arriba) y pintan el resultado; con `?lento` se ven
 pasar una a una.
 
 ## Añadir un componente

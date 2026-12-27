@@ -1,0 +1,176 @@
+<!doctype html>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>pm-plan: pruebas</title>
+<style>
+:root{color-scheme:dark;--pm-surface:#0e1116;--pm-fill:#1a212b;--pm-text:#c3ccd6;--pm-strong:#eef3f8;--pm-muted:#8a96a3;--pm-border:#35404c;--pm-accent:#7cc4ff;--pm-good:#6fd584;--pm-bar:#ffb454;--pm-font:ui-monospace,"JetBrains Mono",Menlo,monospace}
+body{margin:0;background:var(--pm-surface);color:var(--pm-text);font:15px/1.5 var(--pm-font)}main{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:28px;max-width:1100px;margin:auto;padding:20px}@media(max-width:760px){main{grid-template-columns:1fr}}
+h1{margin:0 0 4px;font-size:20px;color:var(--pm-strong)}h2{margin:0 0 8px;font-size:13px;text-transform:uppercase;letter-spacing:.08em;color:var(--pm-muted)}
+#cuenta{margin:0 0 14px;font-size:28px;font-weight:700}#cuenta.ok{color:var(--pm-good)}#cuenta.mal{color:#ff7b72}
+ol{list-style:none;margin:0;padding:0}ol li{display:flex;gap:10px;padding:3px 0}ol li b{flex:none;width:1.2em;color:var(--pm-good)}ol li.mal b,ol li.mal{color:#ff7b72}ol li.va{color:var(--pm-strong)}ol li.va b{color:var(--pm-bar)}ol li small{display:block;color:#ff7b72}
+#banco{position:sticky;top:12px;align-self:start;min-height:120px;border:1px dashed var(--pm-border);border-radius:12px;padding:14px}
+</style>
+<main>
+<section><h1>pm-plan</h1><p id="cuenta">probando…</p><ol id="lista"></ol></section>
+<section><div><h2 id="que">En el banco de pruebas</h2><div id="banco"></div></div></section>
+</main>
+<script type="module">
+// Pruebas de <pm-plan> y sus piezas en el navegador, sin dependencias. Se sirve la carpeta del repo y se abre test/pm-plan.html.
+import '../src/pm-plan.js';
+import '../src/pm-persist.js';
+const banco = document.getElementById('banco'), pruebas = [], fallos = [];
+const prueba = (nombre, f) => pruebas.push([nombre, f]);
+const igual = (a, b, que = '') => { if (JSON.stringify(a) !== JSON.stringify(b)) throw new Error(`${que} esperaba ${JSON.stringify(b)} y sale ${JSON.stringify(a)}`); };
+const cierto = (x, que) => { if (!x) throw new Error(que); };
+const tic = () => new Promise(r => setTimeout(r, 30));
+const monta = async (html, sel = 'pm-plan') => { banco.innerHTML = html; await tic(); return banco.querySelector(sel); };
+const de = (t, s) => [...t.shadowRoot.querySelectorAll(s)];
+const boton = (t, texto) => de(t, 'button').find(b => b.textContent.trim() === texto || b.getAttribute('aria-label') === texto);
+const fila = (arbol, id) => de(arbol, 'li').find(l => l.dataset.id === id);
+const pulsa = (arbol, id) => fila(arbol, id).querySelector('.fila .n').click();
+const sucesos = l => de(l, 'li span').map(x => x.textContent);
+const marcados = l => de(l, 'li.marcado span').map(x => x.textContent);
+const oye = (t, tipo) => { const v = []; t.addEventListener(tipo, e => v.push(e.detail)); return v; };
+const obra = [
+  { id: 'o', nombre: 'obra' }, { id: 'c', padre: 'o', nombre: 'cocina' },
+  { id: 'h', padre: 'c', nombre: 'horno', estado: 'T', pregunta: '¿Leña?', opciones: ['Sí', 'No'] },
+  { id: 'g', padre: 'c', nombre: 'grifo', estado: 'ok' }, { id: 'l', padre: 'o', nombre: 'licencia', estado: 'S' },
+];
+const ayer = Date.now() - 864e5;
+const pasado = [
+  { cuando: ayer, tipo: 'estado', id: 'l', nombre: 'licencia', a: 'en espera' },
+  { cuando: Date.now() - 2000, tipo: 'estado', id: 'g', nombre: 'grifo', a: 'hecho' },
+  { cuando: Date.now() - 1000, tipo: 'estado', id: 'h', nombre: 'horno', a: 'te toca' },
+];
+const plan = async (atributos = 'compacto') => { const p = await monta(`<pm-plan ${atributos}></pm-plan>`); p.data = { nodos: obra, sucesos: pasado }; await tic(); return p; };
+
+prueba('una etiqueta y un JSON: árbol, historia y recuento', async () => {
+  const p = await monta('<pm-plan compacto><script type="application/json">' + JSON.stringify({ nodos: obra, sucesos: pasado }) + '<\/script></pm-plan>'); await tic();
+  igual(de(p.arbol, 'li').length, 5); igual(sucesos(p.linea), ['Te toca: horno', 'Hecho: grifo', 'En espera: licencia']);
+  igual(p.shadowRoot.querySelector('pm-tally').shadowRoot.querySelector('p').textContent, '1 de 3 hechas');
+});
+prueba('desde un org escrito en la página, y desde src', async () => {
+  let p = await monta('<pm-plan compacto><script type="text/org">* huerta\n** DONE semillas\n** TOCA tomates<\/script></pm-plan>');
+  igual(p.nodos.map(n => n.nombre), ['huerta', 'semillas', 'tomates']);
+  p = await monta('<pm-plan compacto src="ejemplo.org"></pm-plan>'); for (let i = 0; i < 40 && !p.nodos.length; i++) await tic();
+  igual(p.nodos.length, 6);
+});
+prueba('.data puesto antes de entrar en la página no se pierde, ni el pasado', async () => {
+  const p = document.createElement('pm-plan'); p.data = { nodos: obra, sucesos: pasado }; banco.replaceChildren(p); await tic();
+  igual([p.nodos.length, p.historial.length], [5, 3]); p.data = { nodos: obra, sucesos: pasado }; await tic(); igual(p.historial.length, 3, 'repite el pasado:');
+});
+prueba('los atributos del árbol pasan al árbol', async () => {
+  const p = await plan('compacto barra anadir'); cierto(p.arbol.hasAttribute('compacto') && p.arbol.hasAttribute('anadir'), 'no pasan');
+  cierto(de(p.arbol, '.toca-ya').length === 1, 'no hay barra'); p.removeAttribute('barra'); cierto(!de(p.arbol, '.toca-ya').length, 'no se quita');
+});
+prueba('tocar una tarea señala sus sucesos y avisa una vez', async () => {
+  const p = await plan(); const v = oye(p, 'elige'); pulsa(p.arbol, 'g');
+  igual([p.elegida, v.length, v[0].id, v[0].desde, v[0].nodo.nombre], ['g', 1, 'g', 'arbol', 'grifo']); igual(marcados(p.linea), ['Hecho: grifo']);
+  cierto(fila(p.arbol, 'g').classList.contains('senalada'), 'el árbol no la marca'); pulsa(p.arbol, 'g'); igual(v.length, 1, 'avisa dos veces:');
+});
+prueba('señalar una rama señala lo que cuelga, y la barra dice dónde está', async () => {
+  const p = await plan(); p.muestra('c'); igual(marcados(p.linea), ['Te toca: horno', 'Hecho: grifo']);
+  const b = p.shadowRoot.querySelector('.senal'); cierto(!b.hidden, 'no sale la barra'); igual([b.querySelector('small').textContent, b.querySelector('strong').textContent], ['obra', 'cocina']);
+});
+prueba('filtrar su historia, y soltar', async () => {
+  const p = await plan(); p.muestra('g'); boton(p, 'Filtrar').click(); igual(sucesos(p.linea), ['Hecho: grifo']);
+  const v = oye(p, 'elige'); boton(p, 'Soltar').click(); igual([p.elegida, v.length, v[0].id], [null, 1, null]);
+  igual(sucesos(p.linea).length, 3); igual(marcados(p.linea), []); cierto(p.shadowRoot.querySelector('.senal').hidden, 'sigue la barra');
+});
+prueba('Escape suelta', async () => {
+  const p = await plan(); pulsa(p.arbol, 'g'); p.arbol.shadowRoot.querySelector('.n').dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, composed: true })); igual(p.elegida, null);
+});
+prueba('al revés: tocar un suceso abre su tarea y sale un solo «elige»', async () => {
+  const p = await plan(); const v = oye(document.body, 'elige'); de(p.linea, 'li button')[1].click();
+  igual([p.arbol.abierto, p.elegida], ['g', 'g']); igual(v.map(e => [e.id, e.desde, e.suceso?.nombre]).slice(-1), [['g', 'linea', 'grifo']]); igual(v.length, 1);
+});
+prueba('lo señalado se ve aunque quede más allá de max', async () => {
+  const p = await plan('compacto max="1"'); igual(sucesos(p.linea), ['Te toca: horno']); p.muestra('l'); igual(sucesos(p.linea), ['Te toca: horno', 'En espera: licencia']);
+});
+prueba('contestar desde el plan: sale «cambio», entra en la historia y sigue marcada', async () => {
+  const p = await plan(); const v = oye(p, 'cambio'); pulsa(p.arbol, 'h'); boton(p.arbol, 'Sí').click(); await tic();
+  igual([v[0].tipo, v[0].nodo.respuesta], ['responder', 'Sí']); igual(marcados(p.linea), ['Contestaste «Sí» en «horno»', 'Te toca: horno']);
+});
+prueba('si la tarea señalada desaparece, se suelta', async () => {
+  const p = await plan(); p.muestra('g'); const v = oye(p, 'elige'); p.arbol.quita('g'); await tic(); igual([p.elegida, v.map(e => e.desde)], [null, ['datos']]);
+});
+prueba('plegar todo y desplegar todo: árbol e historia', async () => {
+  const p = await plan(); const v = oye(p, 'pliega'); const mando = p.shadowRoot.querySelector('pm-fold');
+  mando.shadowRoot.querySelector('button').click(); igual(de(p.arbol, 'li').length, 1); igual(de(p.linea, 'ol').map(o => o.hidden), [true, true]);
+  igual(v.map(e => [e.abierto, !!e.todo, !!e.historia]), [[false, true, false], [false, true, true]]);
+  mando.shadowRoot.querySelectorAll('button')[1].click(); igual(de(p.arbol, 'li').length, 5); igual(de(p.linea, 'ol').map(o => o.hidden), [false, false]);
+});
+prueba('plegar por ramas', async () => {
+  const p = await plan(); p.pliegaTodo('c'); igual(de(p.arbol, 'li').length, 3); igual(de(p.linea, 'ol').map(o => o.hidden), [false, false], 'ha plegado la historia:');
+  p.muestra('c'); boton(p, 'Abrir rama').click(); igual(de(p.arbol, 'li').length, 5); boton(p, 'Plegar rama').click(); igual(de(p.arbol, 'li').length, 3);
+});
+prueba('plegar un día de la historia', async () => {
+  const p = await plan(); const v = oye(p, 'pliega'); const dias = de(p.linea, 'h3 button'); dias[1].click();
+  igual(de(p.linea, 'ol').map(o => o.hidden), [false, true]); igual(v[0].abierto, false); igual(de(p.linea, 'h3 button')[1].getAttribute('aria-expanded'), 'false');
+});
+prueba('los paneles se pliegan, avisan y se recuerdan', async () => {
+  let p = await plan('compacto recuerda="pan"'); const v = oye(p, 'pliega'); const titulo = () => p.shadowRoot.querySelectorAll('h3 button')[1];
+  titulo().click(); cierto(p.shadowRoot.querySelector('#c-historia').hidden, 'no se pliega'); igual([v[0].panel, v[0].abierto, titulo().getAttribute('aria-expanded')], ['historia', false, 'false']);
+  p = await plan('compacto recuerda="pan"'); cierto(p.shadowRoot.querySelector('#c-historia').hidden, 'no lo recuerda');
+});
+prueba('el recuento lleva a la siguiente y abre el panel si estaba plegado', async () => {
+  const p = await plan(); p.shadowRoot.querySelector('h3 button').click(); const v = oye(p, 'elige');
+  boton(p.shadowRoot.querySelector('pm-tally'), '1 en espera').click(); igual([p.elegida, v.length, v[0].desde], ['l', 1, 'resumen']); cierto(!p.shadowRoot.querySelector('#c-arbol').hidden, 'sigue plegado');
+});
+prueba('flujos: elige$ da lo señalado y sigue; baja; y los del árbol', async () => {
+  const p = await plan(); p.muestra('g'); const v = [], w = []; const s = p.elige$.map(e => e.id).subscribe(x => v.push(x)); p.nodos$.map(n => n.length).subscribe(x => w.push(x));
+  p.muestra('l'); s.unsubscribe(); p.muestra('h'); igual(v, ['g', 'l']); igual(w, [5]);
+  cierto(typeof p.pliega$['@@observable']().subscribe === 'function', 'no vale para RxJS'); const h = []; p.eventos$.subscribe(e => h.push(e)); cierto(h.length >= 3, 'eventos$ no repite lo pasado');
+});
+prueba('estado: vale para pm-persist', async () => {
+  localStorage.clear(); const p = await monta('<pm-persist clave="pp"><pm-plan compacto></pm-plan></pm-persist>', 'pm-plan'); p.data = obra; await tic(); await tic();
+  p.pliegaTodo(); cierto(localStorage.getItem('pm-persist:pp')?.includes('"plegados":["o","c"]'), 'no ha guardado el plegado');
+});
+prueba('los datos entran como texto', async () => {
+  const p = await monta('<pm-plan compacto></pm-plan>'); p.data = { nodos: [{ id: 'x', nombre: '<img src=x onerror="window.roto=1">' }], sucesos: [{ id: 'x', texto: '<b>no</b>' }] }; await tic(); p.muestra('x');
+  cierto(!p.shadowRoot.querySelector('img') && !p.arbol.shadowRoot.querySelector('img') && !p.linea.shadowRoot.querySelector('b'), 'ha entrado HTML');
+});
+prueba('el recuento habla en singular y en plural', async () => {
+  const p = await plan(); const r = p.shadowRoot.querySelector('pm-tally'); p.arbol.pon({ id: 'l', estado: 'ok' });
+  igual(de(r, 'button').map(b => b.getAttribute('aria-label')), ['1 te toca', '2 hechas']);
+});
+
+// --- las piezas sueltas ---
+prueba('pm-tree: pliegaTodo suelto da un solo «pliega» y cierra lo que queda escondido', async () => {
+  const t = await monta('<pm-tree compacto></pm-tree>', 'pm-tree'); t.nodos = obra; t.muestra('g'); const v = oye(t, 'pliega'); t.pliegaTodo(); igual([v.length, t.abierto, de(t, 'li').length], [1, null, 1]);
+  t.despliegaTodo(); igual(de(t, 'li').length, 5);
+});
+prueba('pm-timeline sin atributos nuevos sigue como estaba', async () => {
+  const l = await monta('<pm-timeline></pm-timeline>', 'pm-timeline'); l.eventos = pasado; igual(de(l, 'h3 button').length, 0); igual(de(l, '[aria-current]').length, 0); l.pliegaTodo(); igual(de(l, 'ol').map(o => o.hidden), [false, false]);
+  l.setAttribute('marca', 'g'); igual(marcados(l), ['Hecho: grifo']);
+});
+prueba('pm-tally suelto: con de= cuenta, sigue y lleva', async () => {
+  banco.innerHTML = '<pm-tally de="t9"></pm-tally><pm-tree id="t9" compacto></pm-tree>'; await tic(); const t = banco.querySelector('pm-tree'), r = banco.querySelector('pm-tally'); t.nodos = obra;
+  igual(r.shadowRoot.querySelector('p').textContent, '1 de 3 hechas'); boton(r, '1 te toca').click(); igual(t.abierto, 'h'); t.pon({ id: 'h', estado: 'ok' }); igual(r.shadowRoot.querySelector('p').textContent, '2 de 3 hechas');
+});
+prueba('pm-fold suelto: envolviendo un árbol, todo o una rama', async () => {
+  const m = await monta('<pm-fold rama="c"><pm-tree compacto></pm-tree></pm-fold>', 'pm-fold'); const t = m.querySelector('pm-tree'); t.nodos = obra; await tic();
+  boton(m, 'Plegar todo').click(); igual(de(t, 'li').length, 3); boton(m, 'Desplegar todo').click(); igual(de(t, 'li').length, 5);
+});
+prueba('pm-hex: dice su estado, o calla', async () => {
+  const h = await monta('<pm-hex estado="T"></pm-hex>', 'pm-hex'); const i = h.shadowRoot.querySelector('i'); igual([i.getAttribute('role'), i.getAttribute('aria-label')], ['img', 'te toca']);
+  h.setAttribute('mudo', ''); igual([i.getAttribute('aria-hidden'), i.getAttribute('aria-label')], ['true', null]);
+});
+
+const lento = new URLSearchParams(location.search).has('lento'), lista = document.getElementById('lista'), cuenta = document.getElementById('cuenta');
+const espera = ms => new Promise(r => setTimeout(r, ms));
+let bien = 0;
+for (const [nombre, f] of pruebas) {
+  const li = document.createElement('li'), m = document.createElement('b'); m.textContent = '⬢'; li.append(m, nombre); li.className = 'va'; lista.append(li);
+  try { localStorage.clear(); banco.innerHTML = ''; await f(); bien++; li.className = ''; m.textContent = '✓'; }
+  catch (e) { fallos.push(nombre + ' → ' + e.message); li.className = 'mal'; m.textContent = '✗'; const s = document.createElement('small'); s.textContent = e.message; li.append(s); }
+  cuenta.textContent = `${bien} de ${pruebas.length}`;
+  if (lento) await espera(900);
+}
+cuenta.className = fallos.length ? 'mal' : 'ok'; cuenta.textContent = fallos.length ? `${bien} bien, ${fallos.length} mal` : `${bien} de ${pruebas.length} en verde`;
+window.resultado = { bien, mal: fallos.length, fallos };
+// al acabar, un plan de verdad para jugar
+localStorage.clear();
+document.getElementById('que').textContent = 'Ya puedes tocarlo tú';
+banco.innerHTML = '<pm-plan compacto barra anadir comentable src="../lab/hoy.org"></pm-plan>';
+</script>

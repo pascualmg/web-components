@@ -25,6 +25,26 @@ export const dia = [
 
 const hace = (min) => Date.now() - min * 60000;
 
+// un viaje inventado: es el ejemplo del plan y de sus piezas
+export const viaje = [
+    { id: 'viaje', nombre: 'un viaje a la montaña', estado: 'en marcha' },
+    { id: 'llegar', padre: 'viaje', nombre: 'cómo llegar', estado: 'hecho' },
+    { id: 'billetes', padre: 'llegar', nombre: 'billetes de tren', estado: 'hecho' },
+    { id: 'bus', padre: 'llegar', nombre: 'mirar el autobús del valle', estado: 'hecho' },
+    { id: 'dormir', padre: 'viaje', nombre: 'dónde dormir', estado: 'te toca', pregunta: '¿Refugio o casa rural?', opciones: ['Refugio', 'Casa rural'] },
+    { id: 'mochila', padre: 'viaje', nombre: 'la mochila', estado: 'en marcha' },
+    { id: 'botas', padre: 'mochila', nombre: 'domar las botas', estado: 'en marcha' },
+    { id: 'saco', padre: 'mochila', nombre: 'pedir prestado un saco', estado: 'en espera', espera: 'a que lo devuelvan' },
+    { id: 'mapa', padre: 'mochila', nombre: 'imprimir el mapa' },
+];
+const pasado = [
+    { cuando: hace(60 * 26), tipo: 'nueva', id: 'mochila', nombre: 'la mochila' },
+    { cuando: hace(60 * 25), tipo: 'estado', id: 'billetes', nombre: 'billetes de tren', a: 'hecho' },
+    { cuando: hace(190), tipo: 'estado', id: 'bus', nombre: 'mirar el autobús del valle', a: 'hecho' },
+    { cuando: hace(80), tipo: 'estado', id: 'saco', nombre: 'pedir prestado un saco', a: 'en espera' },
+    { cuando: hace(35), tipo: 'estado', id: 'botas', nombre: 'domar las botas', a: 'en marcha' },
+];
+
 export const stories = [
     {
         tag: 'pm-tree',
@@ -47,6 +67,38 @@ export const stories = [
             { cuando: hace(80), tipo: 'nueva', nombre: 'lo mismo en Emacs' },
             { cuando: hace(190), texto: 'El portfolio nuevo es la portada' },
         ],
+    },
+    {
+        tag: 'pm-plan',
+        file: 'pm-plan.js',
+        nombre: 'Plan: árbol y tiempo',
+        about: 'El árbol y su línea de tiempo en una pieza. Toca una tarea y se señala su historia; toca un suceso y se abre su tarea. Todo se pliega.',
+        attrs: { compacto: true, barra: true, anadir: true, comentable: true, editable: false, max: '8', tema: '' },
+        data: { nodos: viaje, sucesos: pasado },
+    },
+    {
+        tag: 'pm-tally',
+        file: 'pm-tally.js',
+        nombre: 'Recuento',
+        about: 'Cuánto va hecho y cuántas tareas hay en cada estado. Toca un estado y va a la siguiente.',
+        attrs: { de: '' },
+        slot: '<pm-tree compacto><script type="text/org">\n* montar la estantería\n** DONE desembalar\n** DONE contar tornillos\n** NEXT atornillar los lados\n** TOCA elegir la pared\n** TODO colgarla\n</script></pm-tree>',
+    },
+    {
+        tag: 'pm-fold',
+        file: 'pm-fold.js',
+        nombre: 'Plegar y desplegar',
+        about: 'Dos botones que pliegan o despliegan todo un árbol, una línea de tiempo o un plan.',
+        attrs: { de: '', rama: '' },
+        slot: '<pm-tree compacto><script type="text/org">\n* la compra\n** fruta\n*** manzanas\n*** DONE peras\n** despensa\n*** arroz\n*** DONE aceite\n</script></pm-tree>',
+    },
+    {
+        tag: 'pm-hex',
+        file: 'pm-hex.js',
+        nombre: 'Estado',
+        about: 'El hexágono del árbol, suelto: pendiente, en marcha, en espera, te toca o hecho.',
+        attrs: { estado: 'te toca', mudo: false },
+        slot: 'elegir la pared',
     },
     {
         tag: 'pm-card',

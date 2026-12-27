@@ -16,3 +16,7 @@ import './pm-timeline.js';
 import './pm-tree-claude.js';
 import './pm-persist.js';
 import './pm-matrix.js';
+export { PmHex } from './pm-hex.js';
+export { PmTally } from './pm-tally.js';
+export { PmFold } from './pm-fold.js';
+export { PmPlan } from './pm-plan.js';
