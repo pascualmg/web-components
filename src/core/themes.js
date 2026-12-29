@@ -136,6 +136,13 @@ export const themes = {
 
 export const themeNames = Object.keys(themes);
 
+// Quita el tema puesto: vuelven los colores de la página.
+export function clearTheme(root = document.documentElement) {
+    for (const k of Object.keys(themes[root.dataset.pmTheme] || {})) root.style.removeProperty("--" + k);
+    root.style.backgroundColor = "";
+    delete root.dataset.pmTheme;
+}
+
 export function applyTheme(name, root = document.documentElement) {
     const t = themes[name];
     if (!t) return false;

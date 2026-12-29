@@ -20,7 +20,7 @@ Solo lo que necesites:
 
 O todo de golpe: `import 'https://cdn.jsdelivr.net/gh/pascualmg/web-components@main/src/index.js';`
 
-Para producción, fija una versión en vez de `@main` (por ejemplo `@v0.14.0`).
+Para producción, fija una versión en vez de `@main` (por ejemplo `@v0.15.0`).
 
 ## Componentes
 
@@ -52,7 +52,7 @@ Cada fichero de `src/` explica en su cabecera sus atributos, propiedades y parte
 ## El árbol, en dos líneas
 
 ```html
-<script type="module" src="https://cdn.jsdelivr.net/gh/pascualmg/web-components@v0.14.0/src/pm-tree.js"></script>
+<script type="module" src="https://cdn.jsdelivr.net/gh/pascualmg/web-components@v0.15.0/src/pm-tree.js"></script>
 <pm-tree compacto barra src="plan.org"></pm-tree>
 ```
 
@@ -65,7 +65,7 @@ que venga).
 Un árbol de tareas multiuso con línea de tiempo, memoria y eventos, todo en una etiqueta. Lo maneja igual una persona que una IA.
 
 ```html
-<script type="module" src="https://cdn.jsdelivr.net/gh/pascualmg/web-components@v0.14.0/src/pm-hilo.js"></script>
+<script type="module" src="https://cdn.jsdelivr.net/gh/pascualmg/web-components@v0.15.0/src/pm-hilo.js"></script>
 <pm-hilo compacto barra src="plan.org"></pm-hilo>
 <script type="module">
   const hilo = document.querySelector('pm-hilo');
@@ -77,7 +77,7 @@ Un árbol de tareas multiuso con línea de tiempo, memoria y eventos, todo en un
 Una lista escrita en la página se convierte en una que se tacha y se guarda (sin JavaScript se sigue leyendo):
 
 ```html
-<script type="module" src="https://cdn.jsdelivr.net/gh/pascualmg/web-components@v0.14.0/src/pm-hilo.js"></script>
+<script type="module" src="https://cdn.jsdelivr.net/gh/pascualmg/web-components@v0.15.0/src/pm-hilo.js"></script>
 <pm-hilo memoria="compra" vista="lista"><ul><li>Pan</li><li>Fruta<ul><li>Peras</li></ul></li></ul></pm-hilo>
 ```
 

@@ -1,0 +1,22 @@
+<!doctype html><meta charset="utf-8"><title>pm-theme-toggle: pruebas</title>
+<pre id="r"></pre>
+<script type="module">
+import '../src/pm-theme-toggle.js';
+import { themeNames } from '../src/core/themes.js';
+const mal = []; let bien = 0;
+const igual = (que, a, b) => (JSON.stringify(a) === JSON.stringify(b) ? bien++ : mal.push(`${que}: ${JSON.stringify(a)} y se esperaba ${JSON.stringify(b)}`));
+const raiz = document.documentElement, pon = (h) => { const d = document.createElement('div'); d.innerHTML = h; document.body.append(d); return d.firstElementChild; };
+localStorage.clear();
+const sin = pon('<pm-theme-toggle inline default="" storage="t1"></pm-theme-toggle>');
+igual('sin tema al empezar', [raiz.dataset.pmTheme, raiz.style.getPropertyValue('--bg1')], [undefined, '']);
+const vistos = themeNames.map(() => (sin.btn.click(), raiz.dataset.pmTheme));
+igual('da la vuelta por todos', vistos, themeNames);
+sin.btn.click();
+igual('y vuelve al de la página, sin dejar nada', [raiz.dataset.pmTheme, raiz.getAttribute('style') || ''], [undefined, '']);
+sin.btn.click(); sin.remove();
+igual('recuerda el elegido', pon('<pm-theme-toggle inline default="" storage="t1"></pm-theme-toggle>').theme, themeNames[0]);
+igual('sin default, como siempre', pon('<pm-theme-toggle inline storage="t2"></pm-theme-toggle>').theme, 'spacemacs-dark');
+localStorage.clear();
+document.getElementById('r').textContent = [`${bien} bien, ${mal.length} mal`, ...mal].join('\n');
+window.resultado = { bien, mal: mal.length, fallos: mal };
+</script>

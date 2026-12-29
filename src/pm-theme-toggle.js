@@ -4,11 +4,12 @@
 // Atributos:
 //   inline     si está, el botón va en su sitio (por defecto es fijo arriba a la derecha)
 //   default    tema inicial si el visitante no ha elegido ninguno (spacemacs-dark)
+//              default="" empieza con los colores de la página, que entran también en la vuelta
 //   storage    clave de localStorage ("cohete_theme"; storage="" no guarda nada)
 //
 // Evento: pm-theme-change  (detail: { theme })
 import { PmElement, define, sheet } from './core/dom.js';
-import { themeNames, applyTheme } from './core/themes.js';
+import { themeNames, applyTheme, clearTheme } from './core/themes.js';
 
 export class PmThemeToggle extends PmElement {
     static styles = sheet(`
@@ -31,7 +32,7 @@ export class PmThemeToggle extends PmElement {
         this.btn = this.shadowRoot.querySelector('button');
         this.btn.addEventListener('click', () => this.next());
         const saved = this.read();
-        const start = themeNames.includes(saved) ? saved : (this.getAttribute('default') || 'spacemacs-dark');
+        const start = this.names.includes(saved) ? saved : (this.getAttribute('default') ?? 'spacemacs-dark');
         this.set(start);
     }
 
@@ -39,17 +40,19 @@ export class PmThemeToggle extends PmElement {
     read() { try { return this.key ? localStorage.getItem(this.key) : null; } catch { return null; } }
     write(v) { try { if (this.key) localStorage.setItem(this.key, v); } catch { /* sin storage, sin memoria */ } }
 
+    get names() { return this.getAttribute('default') === '' ? ['', ...themeNames] : themeNames; }
+
     next() {
-        const i = themeNames.indexOf(this.theme);
-        this.set(themeNames[(i + 1) % themeNames.length]);
+        this.set(this.names[(this.names.indexOf(this.theme) + 1) % this.names.length]);
     }
 
     set(theme) {
-        if (!applyTheme(theme)) return;
+        if (theme === '') clearTheme(); else if (!applyTheme(theme)) return;
         this.theme = theme;
         this.write(theme);
-        this.btn.title = `Tema: ${theme} (pulsa para cambiar)`;
-        this.btn.setAttribute('aria-label', `Cambiar tema (ahora: ${theme})`);
+        const name = theme || 'el de la página';
+        this.btn.title = `Tema: ${name} (pulsa para cambiar)`;
+        this.btn.setAttribute('aria-label', `Cambiar tema (ahora: ${name})`);
         this.dispatchEvent(new CustomEvent('pm-theme-change', { detail: { theme }, bubbles: true, composed: true }));
     }
 }
