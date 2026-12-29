@@ -47,6 +47,15 @@ const pasado = [
 
 export const stories = [
     {
+        id: 'compra',
+        tag: 'pm-plan',
+        file: 'pm-plan.js',
+        nombre: 'La lista de la compra',
+        about: 'Se apunta en un segundo, se tacha con el pulgar y la semana que viene se vuelve a empezar. Se guarda sola. A pantalla completa en compra.html.',
+        attrs: { vista: 'lista', memoria: 'lab-compra' },
+        slot: '<ul><li>Papel del culo</li><li>Fruta y verdura<ul><li>Tomates</li><li>Plátanos</li><li>Cebollas</li></ul></li><li>Nevera<ul><li>Leche</li><li>Huevos</li><li>Yogures</li></ul></li><li>Despensa<ul><li>Café</li><li>Arroz</li></ul></li><li>Casa<ul><li>Lavavajillas</li></ul></li></ul>',
+    },
+    {
         tag: 'pm-tree',
         file: 'pm-tree.js',
         nombre: 'Árbol de tareas',
@@ -72,8 +81,8 @@ export const stories = [
         tag: 'pm-plan',
         file: 'pm-plan.js',
         nombre: 'Plan: árbol y tiempo',
-        about: 'El árbol y su línea de tiempo en una pieza. Toca una tarea y se señala su historia; toca un suceso y se abre su tarea. Todo se pliega.',
-        attrs: { compacto: true, barra: true, anadir: true, comentable: true, editable: false, max: '8', tema: '' },
+        about: 'El árbol, su línea de tiempo y su memoria en una pieza. Toca una tarea y se señala su historia; toca un suceso y se abre su tarea. Sale y entra en .org y JSON.',
+        attrs: { compacto: true, barra: true, anadir: true, comentable: true, editable: false, max: '8', memoria: '', tema: '' },
         data: { nodos: viaje, sucesos: pasado },
     },
     {

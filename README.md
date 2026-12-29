@@ -36,7 +36,8 @@ Para producción, fija una versión en vez de `@main` (por ejemplo `@v0.10.0`).
 | `<pm-repos>` | Repos públicos de GitHub en tarjetas (lenguaje, estrellas, actividad), curados con `only`. |
 | `<pm-tree>` | Árbol de tareas: desde un `.org`, una lista markdown o JSON; preguntas que se contestan en el propio árbol, orden, modo móvil y temas. No guarda nada: avisa de cada cambio. |
 | `<pm-timeline>` | Lo que va pasando en un árbol (o en un flujo de RxJS), en una línea de tiempo. |
-| `<pm-plan>` | El árbol y su línea de tiempo en una pieza, sobre los mismos datos: tocar en uno señala en el otro, todo se pliega y sale un solo evento `elige`. |
+| `<pm-plan>` | El árbol, su línea de tiempo y su memoria en una pieza, con API por id, eventos, y ida y vuelta a `.org` y JSON. Con `vista="lista"`, una lista para tachar. Demo: `lab/compra.html`. |
+| `<pm-list>` | La vista de lista de `pm-plan`. |
 | `<pm-tally>` | Cuánto va hecho de un árbol y cuántas tareas hay en cada estado; tocar uno lleva a la siguiente. |
 | `<pm-fold>` | «Plegar todo» y «Desplegar todo» para un árbol, una línea de tiempo o un plan. |
 | `<pm-hex>` | El hexágono de estado, suelto. |
@@ -70,6 +71,17 @@ que venga).
 </script>
 ```
 
+Una lista escrita en la página se convierte en una que se tacha y se guarda (sin JavaScript se sigue leyendo):
+
+```html
+<script type="module" src="https://cdn.jsdelivr.net/gh/pascualmg/web-components@main/src/pm-plan.js"></script>
+<pm-plan memoria="compra" vista="lista"><ul><li>Pan</li><li>Fruta<ul><li>Peras</li></ul></li></ul></pm-plan>
+```
+
+Desde código (o desde una IA): `await plan.listo` y `crea`, `cambia`, `mueve`, `anota`, `borra`, `toca`,
+`exporta`, `importa`. Cada cambio sale como evento `muta` con el antes, el después y quién lo hizo. Para guardarlo
+fuera del navegador, `plan.almacen = { lee, escribe }`.
+
 ## Diseño: tokens y partes
 
 Todo el aspecto cuelga de variables `--pm-*` (colores, radio, fuentes). Se declaran con
@@ -97,7 +109,7 @@ python3 -m http.server 8000   # y abre http://localhost:8000/lab/
 
 ## Pruebas
 
-`test/pm-tree.html` y `test/pm-plan.html` se abren en el navegador (con el servidor local de arriba) y pintan el resultado; con `?lento` se ven
+`node test/plan-org.mjs` prueba el `.org` sin navegador. `test/pm-tree.html` y `test/pm-plan.html` se abren en el navegador (con el servidor local de arriba) y pintan el resultado; con `?lento` se ven
 pasar una a una.
 
 ## Añadir un componente

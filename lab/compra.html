@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>La compra</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='%23bc6ec5' d='M12 1l10 5.5v11L12 23 2 17.5v-11z'/%3E%3C/svg%3E">
+<style>
+  :root { color-scheme: light dark; --pm-surface: #fbf8ef; --pm-fill: #efeadd; --pm-text: #4b4750; --pm-strong: #1d1a22; --pm-muted: #67616c; --pm-border: #cfc8bb; --pm-accent: #2f6fab; --pm-good: #2d7d45; }
+  @media (prefers-color-scheme: dark) { :root { --pm-surface: #1b1922; --pm-fill: #2a2734; --pm-text: #c9c7d1; --pm-strong: #f5f3fa; --pm-muted: #a29eb0; --pm-border: #4a4658; --pm-accent: #7cb0ea; --pm-good: #7fc98b; } }
+  body { margin: 0; background: var(--pm-surface); color: var(--pm-text); font: 17px/1.4 system-ui, sans-serif; }
+  main { max-width: 560px; margin: 0 auto; padding: 12px 14px 40px; }
+  h1 { margin: 0 0 2px; font-size: 24px; color: var(--pm-strong); }
+  a { color: var(--pm-accent); }
+</style>
+</head>
+<body>
+<main>
+<h1>La compra</h1>
+<!-- Sin JavaScript esto es una lista y se lee. Con él, se tacha, se apunta y se guarda sola. -->
+<pm-plan memoria="compra" vista="lista">
+  <ul>
+    <li>Papel del culo</li>
+    <li>Fruta y verdura
+      <ul><li>Tomates</li><li>Plátanos</li><li>Cebollas</li></ul></li>
+    <li>Nevera
+      <ul><li>Leche</li><li>Huevos</li><li>Yogures</li></ul></li>
+    <li>Despensa
+      <ul><li>Café</li><li>Arroz</li></ul></li>
+    <li>Casa
+      <ul><li>Lavavajillas</li></ul></li>
+  </ul>
+</pm-plan>
+</main>
+<script type="module" src="../src/pm-plan.js"></script>
+</body>
+</html>

@@ -20,3 +20,7 @@ export { PmHex } from './pm-hex.js';
 export { PmTally } from './pm-tally.js';
 export { PmFold } from './pm-fold.js';
 export { PmPlan } from './pm-plan.js';
+export { PmList } from './pm-list.js';
+export { PlanError } from './pm-plan.js';
+export { leeOrg, escribeOrg } from './core/plan-org.js';
+export { almacenLocal } from './core/memoria.js';

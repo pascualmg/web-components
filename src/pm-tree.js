@@ -28,6 +28,7 @@
 // Como flujos: .cambios$, .nodos$, .toca$ y .eventos$ (guarda lo pasado y lo repite al que se conecta, como un
 //   ReplaySubject), con subscribe, map, filter y distinct. Valen para RxJS con from(). Lo que ha pasado: .historial,
 //   .anota({ texto }) para añadir, y <pm-timeline de="id-del-árbol"> para verlo.
+//   .restaura(nodos, historial) repone un estado guardado sin contarlo como cambio; .tope = cuántos sucesos recuerda (200).
 // No guarda tareas: escucha 'cambio' y guárdalas donde quieras, o envuélvelo en <pm-persist> o en <pm-tree-claude>.
 // Los datos entran como texto, nunca como HTML.
 (() => {
@@ -124,8 +125,10 @@ class PmTree extends HTMLElement {
         if (nombre !== a[1]) apunte('nombre', id, { de: a[1], a: est }); if (padre !== a[2]) apunte('movida', id, { a: est }); }
       for (const id in antes) if (!(id in ahora)) apunte('quitada', id, { a: antes[id][0] }); }
     this.apunta(); }
-  anota(e) { if (e.clave && this.hechos.some(x => x.clave === e.clave)) return; const ev = { cuando: Date.now(), ...e }; this.hechos.push(ev); if (this.hechos.length > 200) this.hechos.shift(); this.sucedidos++; this.apunta(); this.emite('evento', structuredClone(ev)); }
+  anota(e) { if (e.clave && this.hechos.some(x => x.clave === e.clave)) return; const ev = { cuando: Date.now(), ...e }; this.hechos.push(ev); if (this.hechos.length > (this.tope || 200)) this.hechos.shift(); this.sucedidos++; this.apunta(); this.emite('evento', structuredClone(ev)); }
   get historial() { return structuredClone(this.hechos); }
+  // tareas y pasado tal como estaban guardados: se enseñan sin contar como cambios
+  restaura(ns, hechos = []) { this.hechos = structuredClone(hechos); this.foto = null; this.nodos = ns; this.foto = this.retrato(); this.apunta(); }
   get nodos() { return structuredClone(this.lista); }
   set nodos(ns) { this.puesto = true; const vistos = new Set(), escrita = this.nace && this.editando != null ? this.busca(this.editando) : null;
     this.lista = (Array.isArray(ns) ? ns : []).filter(n => n && n.id != null && !vistos.has(String(n.id)) && vistos.add(String(n.id))).map(n => ({ ...n, id: String(n.id), padre: n.padre == null ? undefined : String(n.padre) }));
@@ -180,7 +183,7 @@ class PmTree extends HTMLElement {
       if (k.key === 'Enter') { k.preventDefault(); this.acaba(n, i.value, !this.hasAttribute('compacto') && !!i.value.trim()); } else if (k.key === 'Escape') { k.stopPropagation(); this.acaba(n, this.nace ? '' : n.nombre); this.foco(['.n', n.id]); }
       else if (mv != null) { const v = i.value, pos = i.selectionStart; if (!this.mueve(n, mv)) return; k.preventDefault(); this.moviendo = true; this.pinta(); this.moviendo = false; const j = this.shadowRoot.querySelector('input'); j.value = v; j.focus(); j.setSelectionRange(pos, pos); if (!this.nace) this.avisa('mover', n); } };
     i.onblur = () => { if (!this.moviendo && !this.pintando) this.acaba(n, i.value); }; return i; }
-  enlace(n) { if (!/^https?:\/\//.test(n.enlace || '')) return null; const a = el('a', '', n.enlaceTexto || 'Abrir'); a.href = n.enlace; a.target = '_blank'; a.rel = 'noopener'; return a; }
+  enlace(n) { if (!(this.soloHttps ? /^https:\/\// : /^https?:\/\//).test(n.enlace || '')) return null; const a = el('a', '', n.enlaceTexto || 'Abrir'); a.href = n.enlace; a.target = '_blank'; a.rel = 'noopener'; return a; }
   fila(n, nivel) {
     const hs = this.hijos(n.id), est = estado(n), hojas = hs.length ? this.hojas(n) : [], edit = this.hasAttribute('editable'), nombre = n.nombre || 'Sin nombre';
     const li = el('li', [CLASE[est] || est, nivel ? '' : 'raiz'].join(' ').trim()); li.dataset.id = n.id;

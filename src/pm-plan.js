@@ -1,25 +1,38 @@
-// <pm-plan>: organismo. Un árbol de tareas y su línea de tiempo sobre los mismos datos, señalándose el uno al otro.
+// <pm-plan>: organismo. Un árbol de tareas, su línea de tiempo y su memoria, en una pieza que manejan igual una
+// persona y un programa.
 //
-//   <pm-plan compacto barra><script type="text/org">
+//   <pm-plan memoria="viaje" compacto barra><pre>
 //   * El viaje
 //   ** DONE Billetes
 //   ** TOCA Alojamiento
-//   </script></pm-plan>
+//   </pre></pm-plan>
 //
-// Por dentro: <pm-tally> (recuento), <pm-fold> (todo de golpe), <pm-tree>, <pm-timeline> y, al señalar una tarea,
-// una barra con su ruta, su historia y su rama.
-// Los datos, como en <pm-tree>: dentro (JSON, org o markdown), src (.json, .org, .md) o las propiedades .nodos y .data.
-// El JSON puede ser la lista o { nodos, sucesos }, con sucesos = lo ya pasado, como en <pm-timeline> (se añaden, no sustituyen).
-// Atributos: los de <pm-tree> (editable, anadir, compacto, ordenable, comentable, barra, recuerda) · src ·
-//            max (sucesos a la vista; 30) · tema = noche | papel | terminal (sin él, las --pm-* de la página).
-// Métodos: .muestra(id) (señala y enseña; sin id, suelta) · .pliegaTodo(rama?) · .despliegaTodo(rama?) · .anota(suceso).
-// Propiedades: .nodos · .data · .estado (vale con <pm-persist>) · .historial · .elegida · .arbol y .linea (las piezas).
+// Por dentro: <pm-tally>, <pm-fold>, <pm-tree>, <pm-timeline> y, al señalar una tarea, una barra con su ruta, su
+// historia y su rama. Con vista="lista" es una lista para tachar (<pm-list>).
+// Los datos de partida: dentro de la etiqueta (<pre> con org, listas <ul> u <ol>, texto org, o <script> con JSON, org
+// o markdown; con <pre> y listas se lee también sin JavaScript), src (.json, .org, .md) o .nodos y .data.
+// El JSON puede ser la lista o { nodos, sucesos, org }.
+// Atributos: memoria="clave" (se guarda y se recupera solo; lo guardado gana a los datos de la página) ·
+//   vista="lista" · src · max (sucesos a la vista; 30) · tema = noche | papel | terminal · los de <pm-tree>
+//   (editable, anadir, compacto, ordenable, comentable, barra, recuerda).
+//
+// API (esperar antes a «await plan.listo»; los errores son PlanError con .codigo):
+//   .crea(nombre | { nombre, id, padre, antes, estado, quien, nota, ... }) → tarea
+//   .cambia(id, hecho | { campo: valor })   .mueve(id, { padre, antes, despues })   .borra(id)
+//   .anota(id, texto)   .tarea(id)   .tareas({ estado, quien, padre, texto } | función)   .toca()
+//   Último argumento opcional { por: persona } si lo ha pedido alguien a mano.
+//   .exporta(org | json) → texto   .importa(texto u objeto) sustituye todo   .olvida() vuelve a lo de la página
+//   .muestra(id) · .pliegaTodo(rama?) · .despliegaTodo(rama?) · .anota({ texto }) (suceso suelto)
+// Guardar fuera del navegador: PmPlan.almacen = { lee, escribe, ... } o plan.almacen (ver core/memoria.js).
+// Propiedades: .listo · .nodos · .data · .estado · .historial · .elegida · .almacen · .arbol y .linea (las piezas).
 // Eventos (suben y salen del shadow):
-//   'elige' { id | null, nodo | null, desde: 'arbol' | 'linea' | 'resumen' | 'codigo' | 'teclado' | 'barra' | 'datos', suceso? }
-//   'cambio', 'evento', 'abre', 'fallo' (los de <pm-tree>) · 'pliega' (rama, día o panel { panel, abierto }) ·
-//   'datos' (la lista, en el propio elemento).
-// Flujos: .elige$ .pliega$ .cambios$ .nodos$ .toca$ .eventos$, con subscribe, map, filter, distinct y from() de RxJS.
-// Partes: ::part(cabecera), ::part(panel), ::part(titulo), ::part(arbol), ::part(linea), ::part(seleccion).
+//   muta { que: crear | estado | mover | nombre | nota | responder | editar | quitar, id, campos,
+//            antes, despues, por: persona | codigo | fuera }: uno por tarea cambiada, venga de donde venga.
+//   memoria { que: guardado | recuperado | fuera | conflicto | roto | nueva | error, clave, conflictos? }
+//   listo · elige { id | null, nodo | null, desde, suceso? }
+//   cambio (solo lo que hace la persona en el árbol), evento, abre, fallo (los de <pm-tree>) · pliega · datos.
+// Flujos: .muta$ .elige$ .pliega$ .cambios$ .nodos$ .toca$ .eventos$, con subscribe, map, filter, distinct y from() de RxJS.
+// Partes: ::part(cabecera), ::part(panel), ::part(titulo), ::part(arbol), ::part(linea), ::part(seleccion), ::part(lista), ::part(pie).
 // Tokens: los de <pm-tree>: --pm-surface, --pm-fill, --pm-text, --pm-strong, --pm-muted, --pm-border, --pm-accent, --pm-good, --pm-bar, --pm-font.
 import { define, sheet } from './core/dom.js';
 import './pm-tree.js';
@@ -27,6 +40,9 @@ import './pm-timeline.js';
 import './pm-hex.js';
 import './pm-tally.js';
 import './pm-fold.js';
+import './pm-list.js';
+import { canon, compara, leeOrg, escribeOrg, ficha, libre, CORTO, ESTADOS } from './core/plan-org.js';
+import { Memoria, almacenLocal } from './core/memoria.js';
 
 const DEL_ARBOL = ['editable', 'anadir', 'compacto', 'ordenable', 'comentable', 'barra', 'recuerda'];
 const styles = sheet(`
@@ -59,13 +75,34 @@ h3 span { margin-left: auto; letter-spacing: 0; }
 .mandos .soltar { order: 1; min-width: 44px; font-size: 22px; border-color: transparent; }
 @container (max-width: 460px) { .quien { flex-basis: 100%; padding-right: 48px; min-height: 44px; } .mandos { gap: 4px; } .mandos button { padding: 0 7px; font-size: 13px; } .mandos .soltar { position: absolute; top: 4px; right: 4px; font-size: 22px; } }
 .mandos button[aria-pressed=true] { background: var(--pm-strong, #111); color: var(--pm-surface, #fff); }
+.pie { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 0 16px; margin-top: 8px; font-size: 13px; color: var(--pm-muted, #666); }
+.pie p { margin: 0; flex: 1 1 200px; padding: 12px 0; }
+details { margin-left: auto; text-align: right; }
+summary { cursor: pointer; min-height: 44px; line-height: 44px; }
+summary:focus-visible { outline: 2px solid var(--pm-accent, #2f6fab); border-radius: 5px; }
+.llevar { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px; }
+.llevar button { min-height: 44px; padding: 0 12px; border: 1px solid var(--pm-border, #ccc); border-radius: 8px; color: var(--pm-strong, #111); }
+textarea { width: 100%; margin-top: 6px; font: 12px ui-monospace, monospace; color: var(--pm-strong, #111); background: transparent; }
 .voz { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 `);
 const el = (t, props = {}, ...hijos) => { const n = Object.assign(document.createElement(t), props); n.append(...hijos); return n; };
 const atr = (n, atributos) => { for (const [k, v] of Object.entries(atributos)) n.setAttribute(k, v); return n; };
+const copia = (x) => structuredClone(x);
+const AVISOS = {
+    guardado: 'Guardado en este navegador.', recuperado: 'Guardado en este navegador.',
+    fuera: 'Actualizado con cambios hechos en otro sitio.', conflicto: 'Cambiado a la vez en dos sitios: se ha quedado lo de aquí.',
+    roto: 'Lo guardado no se podía leer. Está apartado y sigues con lo de la página.',
+    nueva: 'Lo guardado es de una versión más nueva y no se toca. Aquí no se guarda.',
+    error: 'No se puede guardar. Al cerrar, se pierde.',
+};
+export class PlanError extends Error {
+    constructor(codigo, mensaje) { super(mensaje); this.name = 'PlanError'; this.codigo = codigo; }
+}
 
 export class PmPlan extends HTMLElement {
-    static observedAttributes = [...DEL_ARBOL, 'max', 'src'];
+    static observedAttributes = [...DEL_ARBOL, 'max', 'src', 'vista', 'memoria'];
+    // dónde guarda el atributo «memoria»; se cambia para todos (PmPlan.almacen) o para uno (plan.almacen)
+    static almacen = almacenLocal;
 
     constructor() {
         super();
@@ -73,8 +110,12 @@ export class PmPlan extends HTMLElement {
         raiz.adoptedStyleSheets = [styles];
         this.sel = null;
         this.porSembrar = [];
+        this.foto = [];
+        this.listo = new Promise((si) => { this.yaEsta = si; });
 
         this.arbol = atr(el('pm-tree'), { id: 'arbol', part: 'arbol' });
+        this.arbol.soloHttps = true;
+        this.arbol.tope = 5000;
         this.linea = atr(el('pm-timeline'), { id: 'linea', part: 'linea', de: 'arbol', plegable: '' });
         const resumen = atr(el('pm-tally'), { de: 'arbol' });
         const pliegue = el('pm-fold');
@@ -105,14 +146,15 @@ export class PmPlan extends HTMLElement {
         this.voz = atr(el('p', { className: 'voz' }), { role: 'status' });
 
         raiz.append(
-            atr(el('div', { className: 'cab' }, resumen, pliegue), { part: 'cabecera' }),
-            el('div', { className: 'paneles' }, panel('arbol', 'Tareas', this.arbol), panel('historia', 'Historia', this.linea, this.cuantos)),
-            this.senal, this.voz);
+            this.cabecera = atr(el('div', { className: 'cab' }, resumen, pliegue), { part: 'cabecera' }),
+            this.rejilla = el('div', { className: 'paneles' }, panel('arbol', 'Tareas', this.arbol), panel('historia', 'Historia', this.linea, this.cuantos)),
+            this.senal, this.pie(), this.voz);
 
-        this.arbol.addEventListener('click', (e) => this.toca(e));
-        this.arbol.addEventListener('datos', (e) => { this.repasa(); this.dispatchEvent(new CustomEvent('datos', { detail: e.detail })); });
-        this.arbol.addEventListener('evento', () => this.repasa());
-        this.arbol.addEventListener('pliega', () => this.barra());
+        this.arbol.addEventListener('click', (e) => this.toque(e));
+        this.arbol.addEventListener('cambio', () => { this.mano = true; });
+        this.arbol.addEventListener('datos', (e) => { this.repasa(); this.cuenta(); this.luego(); this.dispatchEvent(new CustomEvent('datos', { detail: e.detail })); });
+        this.arbol.addEventListener('evento', () => { this.repasa(); this.luego(); });
+        this.arbol.addEventListener('pliega', () => { this.barra(); this.luego(); });
         // los 'elige' de dentro se quedan dentro: fuera sale uno solo, el del plan
         this.linea.addEventListener('elige', (e) => {
             e.stopPropagation();
@@ -128,13 +170,25 @@ export class PmPlan extends HTMLElement {
         // lo que se puso antes de que existiera la clase tapa a la propiedad
         for (const p of ['data', 'nodos', 'estado']) if (Object.hasOwn(this, p)) { const v = this[p]; delete this[p]; this[p] = v; }
         this.recupera();
+        this.ponVista();
         this.repasa();
+        if (this.mem && !this.mem.viva) this.mem.abre();
         // en un microtask: las piezas de dentro ya estarán conectadas (y habrán leído lo que recuerdan)
         queueMicrotask(() => this.arranca());
     }
 
+    disconnectedCallback() { this.mem?.cierra(); }
+
     attributeChangedCallback(nombre, antes, ahora) {
         if (antes === ahora) return;
+        if (nombre === 'vista') { if (this.isConnected) this.ponVista(); return; }
+        if (nombre === 'memoria') {
+            // la memoria lleva el pasado: no se mezcla con lo que recordara el árbol
+            if (ahora !== null) this.arbol.removeAttribute('recuerda');
+            if (this.hecho) this.recuerdaDe();
+            return;
+        }
+        if (nombre === 'recuerda' && this.hasAttribute('memoria')) return;
         if (nombre === 'src') { if (this.isConnected && this.arrancado) this.carga(ahora); return; }
         const pieza = nombre === 'max' ? this.linea : this.arbol;
         if (ahora === null) pieza.removeAttribute(nombre); else pieza.setAttribute(nombre, ahora);
@@ -142,22 +196,61 @@ export class PmPlan extends HTMLElement {
 
     async arranca() {
         if (!this.isConnected) return;
-        if (!this.arrancado) {
-            this.arrancado = true;
-            if (this.getAttribute('src')) this.carga(this.getAttribute('src'));
-            else if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', () => this.lee(), { once: true });
-            else this.lee();
+        if (this.arrancado) { this.siembra(); return; }
+        this.arrancado = true;
+        if (this.getAttribute('src')) await this.carga(this.getAttribute('src'));
+        else {
+            if (document.readyState === 'loading') await new Promise((si) => document.addEventListener('DOMContentLoaded', si, { once: true }));
+            this.lee();
         }
         this.siembra();
+        await this.recuerdaDe();
+        this.hecho = true;
+        this.foto = this.visibles();
+        this.yaEsta(this);
+        this.emite('listo', {});
     }
 
+    // lo que hay escrito dentro de la etiqueta: <script> (JSON, org, markdown), <pre> (org), listas de HTML o texto org
     lee() {
+        if (this.puesto) return;
         const s = this.querySelector(':scope > script[type="application/json"], :scope > script[type="text/org"], :scope > script[type="text/markdown"]');
-        if (!s || this.puesto) return;
+        const pre = this.querySelector(':scope > pre');
         try {
-            if (s.type === 'application/json') this.data = JSON.parse(s.textContent);
-            else this.nodos = customElements.get('pm-tree').desdeTexto(s.textContent);
+            if (s?.type === 'application/json') this.data = JSON.parse(s.textContent);
+            else if (s?.type === 'text/markdown') this.nodos = customElements.get('pm-tree').desdeTexto(s.textContent);
+            else if (s || pre) this.data = leeOrg((s || pre).textContent.replace(/^\s*\n/, ''));
+            else if (this.querySelector(':scope > ul, :scope > ol')) this.nodos = this.deLista();
+            else if (this.textContent.trim()) this.data = leeOrg(this.textContent.trim());
         } catch (e) { console.error('pm-plan: los datos de dentro no valen', e); }
+    }
+
+    // <ul> y <ol>, anidadas; un título antes de la lista es su sección; casilla marcada, <s> o <del> = hecho
+    deLista() {
+        const nodos = [], usados = new Set();
+        const nueva = (texto, padre, hecha, enlace) => {
+            const [n] = customElements.get('pm-tree').desdeTexto('- ' + (hecha ? '[x] ' : '') + texto.replace(/\s+/g, ' ').trim());
+            if (!n) return undefined;
+            const id = libre(n.id, usados);
+            usados.add(id);
+            nodos.push({ ...n, id, padre, ...(enlace && { enlace }) });
+            return id;
+        };
+        const baja = (lista, padre) => {
+            for (const li of lista.children) {
+                const solo = li.cloneNode(true);
+                solo.querySelectorAll('ul, ol').forEach((x) => x.remove());
+                const hecha = !!solo.querySelector('input:checked, s, del');
+                const id = nueva(solo.textContent, padre, hecha, solo.querySelector('a[href^="https://"]')?.getAttribute('href'));
+                li.querySelectorAll(':scope > ul, :scope > ol').forEach((x) => baja(x, id ?? padre));
+            }
+        };
+        let titulo;
+        for (const h of this.children) {
+            if (/^H[1-6]$/.test(h.tagName)) titulo = nueva(h.textContent);
+            else if (/^[UO]L$/.test(h.tagName)) baja(h, titulo);
+        }
+        return nodos;
     }
 
     async carga(url) {
@@ -167,7 +260,8 @@ export class PmPlan extends HTMLElement {
             if (!r.ok) throw new Error('HTTP ' + r.status);
             const t = await r.text();
             if (url !== this.getAttribute('src')) return;
-            if (/\.(org|md|markdown)([?#]|$)/i.test(url)) this.nodos = customElements.get('pm-tree').desdeTexto(t);
+            if (/\.org([?#]|$)/i.test(url)) this.data = leeOrg(t);
+            else if (/\.(md|markdown)([?#]|$)/i.test(url)) this.nodos = customElements.get('pm-tree').desdeTexto(t);
             else this.data = JSON.parse(t);
         } catch (e) {
             console.error('pm-plan: no puedo leer ' + url, e);
@@ -177,23 +271,252 @@ export class PmPlan extends HTMLElement {
 
     // --- datos ---
     get nodos() { return this.arbol.nodos; }
-    set nodos(ns) { this.puesto = true; this.arbol.nodos = ns; }
+    set nodos(ns) { this.data = { nodos: ns }; }
     get data() { return this.nodos; }
-    set data(d) { if (Array.isArray(d)) { this.nodos = d; return; } this.nodos = d?.nodos; this.porSembrar.push(...(d?.sucesos || [])); this.siembra(); }
+    // son los datos de la página: con memoria, lo guardado sigue ganando (para sustituirlo está importa())
+    set data(d) {
+        this.puesto = true;
+        const doc = Array.isArray(d) ? { nodos: d } : d || {};
+        this.org = doc.org;
+        this.arbol.nodos = doc.nodos;
+        this.porSembrar.push(...(doc.sucesos || []));
+        this.siembra();
+        if (this.mem) { this.partida = copia(this.doc()); this.mem.abre(); }
+    }
     get estado() { return this.arbol.estado; }
     set estado(e) { this.puesto = true; this.arbol.estado = e; }
     get historial() { return this.arbol.historial; }
-    anota(suceso) { this.arbol.anota(suceso); }
     // hasta estar en la página no se apunta: el árbol aún no ha recuperado lo que recordaba y lo pisaría
     siembra() {
         if (!this.isConnected || !this.arrancado) return;
-        this.porSembrar.splice(0).forEach((e) => this.anota({ ...e, clave: e.clave ?? 'dato:' + JSON.stringify(e) }));
+        this.porSembrar.splice(0).forEach((e) => this.arbol.anota({ ...e, clave: e.clave ?? 'dato:' + JSON.stringify(e) }));
+    }
+
+    // --- memoria ---
+    get almacen() { return this.propio || PmPlan.almacen; }
+    set almacen(a) { this.propio = a; if (this.mem) this.recuerdaDe(); }
+    doc() { return { nodos: this.visibles(), sucesos: this.arbol.historial, plegados: [...this.arbol.plegados], org: this.org }; }
+    // la tarea que aún se está escribiendo no cuenta
+    visibles() { const a = this.arbol; return canon(a.nodos.filter((n) => !(a.nace && n.id === a.editando))); }
+    aplica(doc) {
+        this.org = doc.org;
+        if (doc.plegados) this.arbol.plegados = new Set(doc.plegados);
+        this.arbol.restaura(doc.nodos, doc.sucesos);
+        this.linea.conecta?.(this.arbol.eventos$);
+        this.repasa();
+    }
+    async recuerdaDe() {
+        this.mem?.cierra();
+        this.mem = null;
+        const nombre = this.getAttribute('memoria');
+        this.estadoMem.hidden = nombre === null;
+        if (nombre === null) return;
+        const clave = 'pm-plan:' + (nombre || location.pathname);
+        // si ya había otra memoria, se parte otra vez de la página y no de lo que venía de la anterior
+        if (this.partida) this.aplica(this.partida);
+        else this.partida = copia(this.doc());
+        this.mem = new Memoria({
+            clave: clave + ':doc', almacen: this.almacen,
+            dame: () => this.doc(),
+            pon: (doc) => { const antes = this.por; this.por = 'fuera'; this.callado = !this.hecho; this.aplica(doc); this.callado = false; this.por = antes; },
+            dice: (que, extra = {}) => {
+                const texto = AVISOS[que];
+                if (this.estadoMem.textContent !== texto) this.estadoMem.textContent = texto;
+                this.emite('memoria', { que, clave, ...extra });
+            },
+        });
+        await this.mem.abre();
+    }
+    luego() {
+        if (!this.mem || !this.hecho || this.pendiente) return;
+        this.pendiente = true;
+        queueMicrotask(() => { this.pendiente = false; this.mem?.guarda(); });
+    }
+    // olvida lo guardado y vuelve a los datos de la página
+    async olvida() { await this.mem?.olvida(); }
+
+    // cada cambio, venga de donde venga, sale como 'muta': qué, antes, después y quién
+    cuenta() {
+        const ahora = this.visibles(), antes = this.foto;
+        this.foto = ahora;
+        const por = this.por || (this.mano || this.arbol.miMano ? 'persona' : 'codigo');
+        this.mano = false;
+        if (!this.hecho || this.callado) return;
+        for (const c of compara(antes, ahora)) this.emite('muta', { ...c, por });
+    }
+
+    // --- API: por id, con errores claros. { por: 'persona' } en el último argumento si lo ha pedido alguien a mano ---
+    exige() {
+        if (!this.hecho && (this.isConnected || this.hasAttribute('memoria'))) throw new PlanError('no-listo', 'El plan aún está cargando: espera a «await plan.listo».');
+    }
+    lista() { this.exige(); return this.visibles(); }
+    halla(ns, id) {
+        const n = ns.find((x) => x.id === String(id));
+        if (!n) throw new PlanError('no-existe', `No hay ninguna tarea con id «${id}». Mira plan.tareas() para ver las que hay.`);
+        return n;
+    }
+    revisaCampos(campos) {
+        const c = { ...campos };
+        if ('nombre' in c && !String(c.nombre ?? '').trim()) throw new PlanError('sin-nombre', 'Una tarea necesita nombre.');
+        if ('nombre' in c) c.nombre = String(c.nombre).trim();
+        if (c.estado !== undefined) {
+            c.estado = CORTO[c.estado] || c.estado;
+            if (!ESTADOS.includes(c.estado)) throw new PlanError('estado-desconocido', `Estado «${campos.estado}» desconocido. Valen: ${ESTADOS.join(', ')} (o R, S, T, ok).`);
+        }
+        if (c.enlace && !/^https:\/\//.test(c.enlace)) throw new PlanError('enlace', 'Los enlaces tienen que empezar por https://');
+        return c;
+    }
+    escribe(ns, por = 'codigo') {
+        const antes = this.por, mano = this.arbol.miMano;
+        this.por = por;
+        this.arbol.miMano = por === 'persona';
+        this.puesto = true;
+        this.arbol.nodos = ns;
+        this.arbol.miMano = mano;
+        this.por = antes;
+    }
+    tarea(id) { return copia(this.halla(this.lista(), id)); }
+    // filtro: { estado, quien, padre, texto } o una función
+    tareas(filtro = {}) {
+        const ns = this.lista();
+        if (typeof filtro === 'function') return copia(ns.filter(filtro));
+        const { estado, quien, padre, texto } = filtro;
+        const e = estado === undefined ? undefined : this.revisaCampos({ estado }).estado;
+        return copia(ns.filter((n) => (e === undefined || n.estado === e) && (quien === undefined || n.quien === quien)
+            && (padre === undefined || (n.padre ?? null) === padre) && (texto === undefined || ficha(n.nombre).includes(ficha(texto)))));
+    }
+    // qué toca: lo que esté en «te toca»; si no, lo que esté en marcha; si no, lo siguiente pendiente. null si no queda nada
+    toca() {
+        const ns = this.lista(), madres = new Set(ns.map((n) => n.padre));
+        const hoja = (estado) => ns.find((n) => n.estado === estado && !madres.has(n.id));
+        const n = ns.find((x) => x.estado === 'te toca' && (x.pregunta || !madres.has(x.id))) || ns.find((x) => x.estado === 'te toca') || hoja('en marcha') || hoja('pendiente');
+        if (!n) return null;
+        const ruta = [];
+        for (let p = ns.find((x) => x.id === n.padre); p; p = ns.find((x) => x.id === p.padre)) ruta.unshift(p.nombre);
+        return { ...copia(n), ruta };
+    }
+    // crea('nombre') o crea({ nombre, id?, padre?, antes?, estado?, quien?, nota?, ... })
+    crea(campos, { por } = {}) {
+        const ns = this.lista(), { antes, ...c } = this.revisaCampos(typeof campos === 'string' ? { nombre: campos } : campos);
+        if (!c.nombre) throw new PlanError('sin-nombre', 'Una tarea necesita nombre.');
+        const usados = new Set([...ns.map((n) => n.id), ...this.arbol.historial.map((e) => String(e.id)), ...Object.keys(this.org?.trozos || {})]);
+        if (c.id !== undefined && ns.some((n) => n.id === String(c.id))) throw new PlanError('id-repetido', `Ya hay una tarea con id «${c.id}».`);
+        const hermana = antes === undefined ? null : this.halla(ns, antes);
+        const padre = hermana ? hermana.padre : c.padre ?? undefined;
+        if (padre !== undefined) this.halla(ns, padre);
+        const n = { estado: 'pendiente', ...c, id: c.id === undefined ? libre(ficha(c.nombre), usados) : String(c.id), padre };
+        ns.splice(hermana ? ns.indexOf(hermana) : ns.length, 0, n);
+        this.escribe(ns, por);
+        return this.tarea(n.id);
+    }
+    // cambia(id, 'hecho') o cambia(id, { estado, nombre, quien, ... }); un campo a null se borra
+    cambia(id, campos, { por } = {}) {
+        const ns = this.lista(), n = this.halla(ns, id);
+        const c = this.revisaCampos(typeof campos === 'string' ? { estado: campos } : campos);
+        for (const k of ['id', 'padre', 'orden']) if (k in c) throw new PlanError('campo', k === 'id' ? 'El id no se cambia.' : `«${k}» no se cambia aquí: usa mueve(id, { padre, antes, despues }).`);
+        Object.assign(n, c);
+        this.escribe(ns, por);
+        return this.tarea(id);
+    }
+    // mueve(id, { padre, antes, despues }): antes o despues = id de una hermana; padre: null = a la raíz
+    mueve(id, { padre, antes, despues } = {}, { por } = {}) {
+        const ns = this.lista(), n = this.halla(ns, id), ref = antes ?? despues;
+        const hermana = ref === undefined ? null : this.halla(ns, ref);
+        if (hermana === n) return this.tarea(id);
+        const destino = hermana ? hermana.padre : padre === undefined ? n.padre : padre ?? undefined;
+        if (destino !== undefined) this.halla(ns, destino);
+        for (let p = ns.find((x) => x.id === String(destino)); p; p = ns.find((x) => x.id === p.padre)) if (p === n) throw new PlanError('ciclo', `«${n.nombre}» no puede colgar de sí misma ni de una de sus hijas.`);
+        const mismo = String(destino) === String(n.padre);
+        ns.splice(ns.indexOf(n), 1);
+        n.padre = destino === undefined ? undefined : String(destino);
+        ns.splice(hermana ? ns.indexOf(hermana) + (antes === undefined ? 1 : 0) : ns.length, 0, n);
+        this.escribe(ns, por);
+        if (mismo) this.arbol.anota({ tipo: 'movida', id: n.id, nombre: n.nombre, a: n.estado, ...(por === 'persona' && { yo: true }) });
+        return this.tarea(id);
+    }
+    // anota(id, texto): añade una línea a la nota de la tarea. anota({ texto, ... }): un suceso suelto en la historia
+    anota(id, texto, { por } = {}) {
+        if (id && typeof id === 'object') { this.arbol.anota(id); return undefined; }
+        const ns = this.lista(), n = this.halla(ns, id), t = String(texto ?? '').trim();
+        if (!t) throw new PlanError('sin-texto', 'La nota está vacía.');
+        n.nota = n.nota ? `${n.nota}\n${t}` : t;
+        this.escribe(ns, por);
+        this.arbol.anota({ tipo: 'nota', id: n.id, nombre: n.nombre, texto: `Nota en «${n.nombre}»: ${t}`, ...(por === 'persona' && { yo: true }) });
+        return this.tarea(id);
+    }
+    // borra la tarea y lo que cuelga; devuelve cuántas se han ido
+    borra(id, { por } = {}) {
+        const ns = this.lista(), fuera = new Set([this.halla(ns, id).id]);
+        ns.forEach((n) => fuera.has(n.padre) && fuera.add(n.id));
+        this.escribe(ns.filter((n) => !fuera.has(n.id)), por);
+        return fuera.size;
+    }
+    // --- sacar y meter ---
+    exporta(formato = 'org') {
+        const { nodos, sucesos, org } = this.doc();
+        if (formato === 'org') return escribeOrg({ nodos, sucesos, org });
+        if (formato === 'json') return JSON.stringify({ formato: 'pm-plan', v: 1, nodos, sucesos, ...(org && { org }) }, null, 2);
+        throw new PlanError('formato', `Formato «${formato}» desconocido: org o json.`);
+    }
+    // sustituye todo el árbol y su historia por lo que venga (org o JSON, texto u objeto)
+    importa(entra, { por = 'codigo' } = {}) {
+        this.exige();
+        let doc = entra;
+        if (typeof entra === 'string') {
+            if (/^\s*[[{]/.test(entra)) { try { doc = JSON.parse(entra); } catch (e) { throw new PlanError('formato', 'El JSON no se puede leer: ' + e.message); } } else doc = leeOrg(entra);
+        }
+        if (Array.isArray(doc)) doc = { nodos: doc };
+        if (!Array.isArray(doc?.nodos) || doc.nodos.some((n) => !n || n.id == null)) throw new PlanError('formato', 'Se esperaba una lista de tareas con id, o { nodos, sucesos }.');
+        const nodos = canon(doc.nodos);
+        this.puesto = true;
+        this.por = por;
+        this.aplica({ nodos, sucesos: doc.sucesos || [], plegados: [], org: doc.org });
+        this.por = undefined;
+        this.luego();
+        return nodos.length;
+    }
+    // --- el pie: la memoria dice cómo va y, detrás de un botón, llevárselo ---
+    pie() {
+        this.estadoMem = atr(el('p', { hidden: true }), { role: 'status' });
+        const caja = el('textarea', { rows: 6, readOnly: true, hidden: true });
+        caja.setAttribute('aria-label', 'Cópialo a mano');
+        const manda = async (formato, baja, boton) => {
+            const texto = this.exporta(formato);
+            if (baja) {
+                const a = el('a', { href: URL.createObjectURL(new Blob([texto], { type: 'text/plain;charset=utf-8' })), download: `${ficha(this.getAttribute('memoria') || 'plan')}.${formato}` });
+                a.click();
+                setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+                return;
+            }
+            const antes = boton.textContent;
+            try { await navigator.clipboard.writeText(texto); boton.textContent = 'Copiado'; caja.hidden = true; }
+            catch { caja.value = texto; caja.hidden = false; caja.select(); }
+            setTimeout(() => { boton.textContent = antes; }, 1500);
+        };
+        const botones = [['Copiar .org', 'org'], ['Copiar JSON', 'json'], ['Descargar .org', 'org', true], ['Descargar JSON', 'json', true]].map(([texto, formato, baja]) => {
+            const b = el('button', { type: 'button', textContent: texto });
+            b.onclick = () => manda(formato, baja, b);
+            return b;
+        });
+        return atr(el('div', { className: 'pie' }, this.estadoMem, el('details', {}, el('summary', { textContent: 'Copiar o descargar' }), el('div', { className: 'llevar' }, ...botones), caja)), { part: 'pie' });
+    }
+    // vista="lista": la misma memoria y la misma API, enseñadas como una lista para tachar
+    ponVista() {
+        const lista = this.getAttribute('vista') === 'lista';
+        this.cabecera.hidden = this.rejilla.hidden = lista;
+        if (lista) this.senal.hidden = true;
+        if (lista && !this.vistaLista) {
+            this.vistaLista = atr(el('pm-list'), { part: 'lista' });
+            this.vistaLista.plan = this;
+            this.rejilla.after(this.vistaLista);
+        }
+        if (this.vistaLista) this.vistaLista.hidden = !lista;
     }
 
     // --- señalar ---
     get elegida() { return this.sel; }
     busca(id) { return this.arbol.nodos.find((n) => n.id === String(id)); }
-    toca(e) {
+    toque(e) {
         const camino = e.composedPath();
         const tiene = (clase) => camino.some((x) => x.classList?.contains(clase));
         // plegar, ordenar o añadir no es señalar
@@ -222,7 +545,7 @@ export class PmPlan extends HTMLElement {
         const nuevo = nodo ? nodo.id : null;
         const igual = nuevo === this.sel;
         this.sel = nuevo;
-        this.marca();
+        this.pintaSenal();
         if (igual && !suceso) return;
         this.voz.textContent = nodo ? `Señalada: ${nodo.nombre}` : 'Ninguna tarea señalada';
         this.emite('elige', { id: nuevo, nodo, desde, ...(suceso && { suceso }) });
@@ -234,7 +557,7 @@ export class PmPlan extends HTMLElement {
         for (let k = 0; k !== ids.size;) { k = ids.size; todos.forEach((n) => ids.has(n.padre) && ids.add(n.id)); }
         return [...ids];
     }
-    marca() {
+    pintaSenal() {
         this.arbol.senala?.(this.sel);
         this.linea.marca = this.familia();
         if (this.sel === null) this.filtra(false);
@@ -244,11 +567,11 @@ export class PmPlan extends HTMLElement {
         const h = this.arbol.historial.length;
         this.cuantos.textContent = h ? String(h) : '';
         if (this.sel !== null && !this.busca(this.sel)) this.elige(null, 'datos');
-        else if (this.sel !== null) this.marca();
+        else if (this.sel !== null) this.pintaSenal();
     }
     barra() {
         const nodo = this.sel === null ? null : this.busca(this.sel);
-        this.senal.hidden = !nodo;
+        this.senal.hidden = !nodo || this.getAttribute('vista') === 'lista';
         if (!nodo) return;
         const ruta = [], vistos = new Set();
         for (let p = this.busca(nodo.padre); p && !vistos.has(p.id); p = this.busca(p.padre)) { vistos.add(p.id); ruta.unshift(p.nombre); }
@@ -314,5 +637,6 @@ export class PmPlan extends HTMLElement {
     get nodos$() { return this.arbol.nodos$; }
     get toca$() { return this.arbol.toca$; }
     get eventos$() { return this.arbol.eventos$; }
+    get muta$() { return this.flujo('muta'); }
 }
 define('pm-plan', PmPlan);

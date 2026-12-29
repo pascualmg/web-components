@@ -110,7 +110,7 @@ function tarjeta(st) {
         nodo('header', {}, nodo('h3', {}, st.nombre), nodo('code', {}, `<${st.tag}>`)),
         nodo('p', {}, st.about),
         muestra,
-        nodo('footer', {}, nodo('a', { class: 'btn', href: '#' + st.tag }, 'Probar'), boton));
+        nodo('footer', {}, nodo('a', { class: 'btn', href: '#' + (st.id || st.tag) }, 'Probar'), boton));
 }
 const lectura = nodo('article', { class: 'pieza' },
     nodo('header', {}, nodo('h3', {}, 'Modo lectura'), nodo('code', {}, '<pm-reader>')),
@@ -121,7 +121,7 @@ $('rejilla').append(...stories.map(tarjeta), lectura);
 
 // --- banco de pruebas: #pm-loquesea ---
 let story = null, el = null;
-$('nav').append(nodo('a', { href: '#piezas' }, '← todas'), ...stories.map((s) => nodo('a', { href: '#' + s.tag }, `<${s.tag}>`)));
+$('nav').append(nodo('a', { href: '#piezas' }, '← todas'), ...stories.map((s) => nodo('a', { href: '#' + (s.id || s.tag) }, s.id ? s.nombre : `<${s.tag}>`)));
 
 const vw = $('viewport');
 vw.value = store.get('pm-lab-vw') || '';
@@ -143,10 +143,10 @@ function escena() {
     snippet();
 }
 function banco(tag) {
-    story = stories.find((s) => s.tag === tag);
+    story = stories.find((s) => (s.id || s.tag) === tag);
     story.state ||= inicial(story);
     $('nav').querySelectorAll('a').forEach((a) => a.toggleAttribute('aria-current', a.hash === '#' + tag));
-    $('title').textContent = `<${tag}>`;
+    $('title').textContent = story.id ? story.nombre : `<${tag}>`;
     $('about').textContent = story.about;
 
     // Atributos: texto, o casilla para los booleanos (true/false en la historia)
@@ -166,7 +166,7 @@ function banco(tag) {
     $('slot').value = story.slot ?? '';
     $('data-wrap').hidden = !story.data;
     $('data').value = story.data ? JSON.stringify(story.data, null, 2) : '';
-    $('css').value = store.get('pm-lab-css:' + tag) || '';
+    $('css').value = store.get('pm-lab-css:' + story.tag) || '';
     $('user-css').textContent = $('css').value;
     escena();
 }
@@ -177,7 +177,7 @@ $('css').addEventListener('input', () => { $('user-css').textContent = $('css').
 // --- por dónde vamos: #pm-loquesea es el banco; lo demás, la portada ---
 function ruta() {
     const h = location.hash.slice(1);
-    const pieza = stories.some((s) => s.tag === h);
+    const pieza = stories.some((s) => (s.id || s.tag) === h);
     $('portada').hidden = pieza;
     $('banco').hidden = !pieza;
     if (pieza) { banco(h); scrollTo({ top: 0, behavior: 'instant' }); return; }
