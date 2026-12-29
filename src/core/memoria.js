@@ -35,7 +35,7 @@ export class Memoria {
         this.cola = Promise.resolve();
     }
 
-    en(f) { this.cola = this.cola.then(f).catch((e) => { console.error('pm-plan: la memoria falla', e); this.dice('error'); }); return this.cola; }
+    en(f) { this.cola = this.cola.then(f).catch((e) => { console.error('pm-hilo: la memoria falla', e); this.dice('error'); }); return this.cola; }
 
     // lo de la página es el punto de partida; lo guardado gana
     abre() {
@@ -128,7 +128,7 @@ export class Memoria {
             if (hay && hay.texto !== this.texto) { conflictos = this.funde(hay.doc); this.texto = hay.texto; this.dice(conflictos.length ? 'conflicto' : 'fuera', { conflictos }); }
             const mio = this.dame();
             if (igual(mio, this.base)) return;
-            const texto = JSON.stringify({ formato: 'pm-plan', v: 1, ...mio });
+            const texto = JSON.stringify({ formato: 'pm-hilo', v: 1, ...mio });
             // con un almacén que contesta al momento, se comprueba y se escribe sin soltar el turno: nadie cabe en medio.
             // Uno que tarda tiene que detectarlo él, con «anterior»
             const ahora = this.almacen.lee(this.clave);

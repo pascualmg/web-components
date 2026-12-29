@@ -1,7 +1,7 @@
-// <pm-list>: un plan visto como lista para tachar (la compra, la maleta). Es la vista="lista" de <pm-plan>:
+// <pm-list>: un plan visto como lista para tachar (la compra, la maleta). Es la vista="lista" de <pm-hilo>:
 // no guarda nada ni sabe de memoria; todo lo hace con la API del plan.
 //
-//   <pm-plan memoria="compra" vista="lista"></pm-plan>
+//   <pm-hilo memoria="compra" vista="lista"></pm-hilo>
 //
 // Lo que tiene hijas es una sección; lo suelto va arriba. En la caja: «pan», «pan, leche» o «Frutería: peras».
 // Apuntar algo que ya estaba lo vuelve a poner por coger. Lo tachado baja al final de su sección.

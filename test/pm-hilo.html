@@ -1,7 +1,7 @@
 <!doctype html>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>pm-plan: pruebas</title>
+<title>pm-hilo: pruebas</title>
 <style>
 :root{color-scheme:dark;--pm-surface:#0e1116;--pm-fill:#1a212b;--pm-text:#c3ccd6;--pm-strong:#eef3f8;--pm-muted:#8a96a3;--pm-border:#35404c;--pm-accent:#7cc4ff;--pm-good:#6fd584;--pm-bar:#ffb454;--pm-font:ui-monospace,"JetBrains Mono",Menlo,monospace}
 body{margin:0;background:var(--pm-surface);color:var(--pm-text);font:15px/1.5 var(--pm-font)}main{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:28px;max-width:1100px;margin:auto;padding:20px}@media(max-width:760px){main{grid-template-columns:1fr}}
@@ -11,19 +11,19 @@ ol{list-style:none;margin:0;padding:0}ol li{display:flex;gap:10px;padding:3px 0}
 #banco{position:sticky;top:12px;align-self:start;min-height:120px;border:1px dashed var(--pm-border);border-radius:12px;padding:14px}
 </style>
 <main>
-<section><h1>pm-plan</h1><p id="cuenta">probando…</p><ol id="lista"></ol></section>
+<section><h1>pm-hilo</h1><p id="cuenta">probando…</p><ol id="lista"></ol></section>
 <section><div><h2 id="que">En el banco de pruebas</h2><div id="banco"></div></div></section>
 </main>
 <script type="module">
-// Pruebas de <pm-plan> y sus piezas en el navegador, sin dependencias. Se sirve la carpeta del repo y se abre test/pm-plan.html.
-import '../src/pm-plan.js';
+// Pruebas de <pm-hilo> y sus piezas en el navegador, sin dependencias. Se sirve la carpeta del repo y se abre test/pm-hilo.html.
+import '../src/pm-hilo.js';
 import '../src/pm-persist.js';
 const banco = document.getElementById('banco'), pruebas = [], fallos = [];
 const prueba = (nombre, f) => pruebas.push([nombre, f]);
 const igual = (a, b, que = '') => { if (JSON.stringify(a) !== JSON.stringify(b)) throw new Error(`${que} esperaba ${JSON.stringify(b)} y sale ${JSON.stringify(a)}`); };
 const cierto = (x, que) => { if (!x) throw new Error(que); };
 const tic = () => new Promise(r => setTimeout(r, 30));
-const monta = async (html, sel = 'pm-plan') => { banco.innerHTML = html; await tic(); return banco.querySelector(sel); };
+const monta = async (html, sel = 'pm-hilo') => { banco.innerHTML = html; await tic(); return banco.querySelector(sel); };
 const de = (t, s) => [...t.shadowRoot.querySelectorAll(s)];
 const boton = (t, texto) => de(t, 'button').find(b => b.textContent.trim() === texto || b.getAttribute('aria-label') === texto);
 const fila = (arbol, id) => de(arbol, 'li').find(l => l.dataset.id === id);
@@ -42,21 +42,21 @@ const pasado = [
   { cuando: Date.now() - 2000, tipo: 'estado', id: 'g', nombre: 'grifo', a: 'hecho' },
   { cuando: Date.now() - 1000, tipo: 'estado', id: 'h', nombre: 'horno', a: 'te toca' },
 ];
-const plan = async (atributos = 'compacto') => { const p = await monta(`<pm-plan ${atributos}></pm-plan>`); p.data = { nodos: obra, sucesos: pasado }; await tic(); return p; };
+const plan = async (atributos = 'compacto') => { const p = await monta(`<pm-hilo ${atributos}></pm-hilo>`); p.data = { nodos: obra, sucesos: pasado }; await tic(); return p; };
 
 prueba('una etiqueta y un JSON: árbol, historia y recuento', async () => {
-  const p = await monta('<pm-plan compacto><script type="application/json">' + JSON.stringify({ nodos: obra, sucesos: pasado }) + '<\/script></pm-plan>'); await tic();
+  const p = await monta('<pm-hilo compacto><script type="application/json">' + JSON.stringify({ nodos: obra, sucesos: pasado }) + '<\/script></pm-hilo>'); await tic();
   igual(de(p.arbol, 'li').length, 5); igual(sucesos(p.linea), ['Te toca: horno', 'Hecho: grifo', 'En espera: licencia']);
   igual(p.shadowRoot.querySelector('pm-tally').shadowRoot.querySelector('p').textContent, '1 de 3 hechas');
 });
 prueba('desde un org escrito en la página, y desde src', async () => {
-  let p = await monta('<pm-plan compacto><script type="text/org">* huerta\n** DONE semillas\n** TOCA tomates<\/script></pm-plan>');
+  let p = await monta('<pm-hilo compacto><script type="text/org">* huerta\n** DONE semillas\n** TOCA tomates<\/script></pm-hilo>');
   igual(p.nodos.map(n => n.nombre), ['huerta', 'semillas', 'tomates']);
-  p = await monta('<pm-plan compacto src="ejemplo.org"></pm-plan>'); for (let i = 0; i < 40 && !p.nodos.length; i++) await tic();
+  p = await monta('<pm-hilo compacto src="ejemplo.org"></pm-hilo>'); for (let i = 0; i < 40 && !p.nodos.length; i++) await tic();
   igual(p.nodos.length, 6);
 });
 prueba('.data puesto antes de entrar en la página no se pierde, ni el pasado', async () => {
-  const p = document.createElement('pm-plan'); p.data = { nodos: obra, sucesos: pasado }; banco.replaceChildren(p); await tic();
+  const p = document.createElement('pm-hilo'); p.data = { nodos: obra, sucesos: pasado }; banco.replaceChildren(p); await tic();
   igual([p.nodos.length, p.historial.length], [5, 3]); p.data = { nodos: obra, sucesos: pasado }; await tic(); igual(p.historial.length, 3, 'repite el pasado:');
 });
 prueba('los atributos del árbol pasan al árbol', async () => {
@@ -123,11 +123,11 @@ prueba('flujos: elige$ da lo señalado y sigue; baja; y los del árbol', async (
   cierto(typeof p.pliega$['@@observable']().subscribe === 'function', 'no vale para RxJS'); const h = []; p.eventos$.subscribe(e => h.push(e)); cierto(h.length >= 3, 'eventos$ no repite lo pasado');
 });
 prueba('estado: vale para pm-persist', async () => {
-  localStorage.clear(); const p = await monta('<pm-persist clave="pp"><pm-plan compacto></pm-plan></pm-persist>', 'pm-plan'); p.data = obra; await tic(); await tic();
+  localStorage.clear(); const p = await monta('<pm-persist clave="pp"><pm-hilo compacto></pm-hilo></pm-persist>', 'pm-hilo'); p.data = obra; await tic(); await tic();
   p.pliegaTodo(); cierto(localStorage.getItem('pm-persist:pp')?.includes('"plegados":["o","c"]'), 'no ha guardado el plegado');
 });
 prueba('los datos entran como texto', async () => {
-  const p = await monta('<pm-plan compacto></pm-plan>'); p.data = { nodos: [{ id: 'x', nombre: '<img src=x onerror="window.roto=1">' }], sucesos: [{ id: 'x', texto: '<b>no</b>' }] }; await tic(); p.muestra('x');
+  const p = await monta('<pm-hilo compacto></pm-hilo>'); p.data = { nodos: [{ id: 'x', nombre: '<img src=x onerror="window.roto=1">' }], sucesos: [{ id: 'x', texto: '<b>no</b>' }] }; await tic(); p.muestra('x');
   cierto(!p.shadowRoot.querySelector('img') && !p.arbol.shadowRoot.querySelector('img') && !p.linea.shadowRoot.querySelector('b'), 'ha entrado HTML');
 });
 prueba('el recuento habla en singular y en plural', async () => {
@@ -160,50 +160,50 @@ prueba('pm-hex: dice su estado, o calla', async () => {
 // --- memoria ---
 import('../src/core/memoria.js');
 const hasta = async (f, que) => { for (let i = 0; i < 100 && !f(); i++) await tic(); cierto(f(), que); };
-const nuevo = async (atributos = 'memoria="m"', dentro = '<pre>* obra\n** DONE cajas\n** furgoneta</pre>') => { const p = await monta(`<pm-plan ${atributos}>${dentro}</pm-plan>`); await p.listo; return p; };
-const guardado = () => JSON.parse(localStorage.getItem('pm-plan:m:doc'));
+const nuevo = async (atributos = 'memoria="m"', dentro = '<pre>* obra\n** DONE cajas\n** furgoneta</pre>') => { const p = await monta(`<pm-hilo ${atributos}>${dentro}</pm-hilo>`); await p.listo; return p; };
+const guardado = () => JSON.parse(localStorage.getItem('pm-hilo:m:doc'));
 const falla = (f, codigo) => { try { f(); } catch (e) { igual(e.codigo, codigo); return e.message; } throw new Error('no falla: ' + codigo); };
 
 prueba('memoria: con un atributo se guarda árbol e historia, y lo guardado gana a la página', async () => {
   let p = await nuevo(); igual(localStorage.length, 0, 'guarda sin cambios:');
   p.cambia('furgoneta', 'hecho'); await hasta(guardado, 'no guarda');
   p = await nuevo(); igual(p.tarea('furgoneta').estado, 'hecho'); igual(p.historial.map(e => e.tipo), ['estado']); igual(sucesos(p.linea), ['Hecho: furgoneta']);
-  await p.olvida(); igual([p.tarea('furgoneta').estado, localStorage.getItem('pm-plan:m:doc')], ['pendiente', null]);
+  await p.olvida(); igual([p.tarea('furgoneta').estado, localStorage.getItem('pm-hilo:m:doc')], ['pendiente', null]);
 });
 prueba('memoria: también con .data puesto desde fuera', async () => {
   let p = await nuevo('memoria="m"', ''); p.data = obra; await tic(); p.cambia('g', 'pendiente'); await hasta(guardado, 'no guarda');
   p = await nuevo('memoria="m"', ''); p.data = obra; await tic(); await tic(); igual(p.tarea('g').estado, 'pendiente');
 });
 prueba('memoria: lo guardado roto se aparta, no se pierde y la página sigue', async () => {
-  localStorage.setItem('pm-plan:m:doc', '{esto no'); const v = oye(document.body, 'memoria'); const p = await nuevo();
+  localStorage.setItem('pm-hilo:m:doc', '{esto no'); const v = oye(document.body, 'memoria'); const p = await nuevo();
   igual(p.nodos.length, 3); cierto(v.some(e => e.que === 'roto'), 'no avisa');
-  p.cambia('furgoneta', 'hecho'); await hasta(() => localStorage.getItem('pm-plan:m:doc').startsWith('{"formato'), 'no guarda');
+  p.cambia('furgoneta', 'hecho'); await hasta(() => localStorage.getItem('pm-hilo:m:doc').startsWith('{"formato'), 'no guarda');
   const roto = Object.keys(localStorage).find(k => k.includes(':roto:')); igual(localStorage.getItem(roto), '{esto no');
 });
 prueba('memoria: si otro escribió entretanto, se juntan los dos y el choque se dice', async () => {
   const p = await nuevo(); p.cambia('cajas', 'pendiente'); await hasta(guardado, 'no guarda');
   const d = guardado(); d.nodos.find(n => n.id === 'furgoneta').estado = 'hecho'; d.nodos.find(n => n.id === 'cajas').nombre = 'cajas suyas';
-  const v = oye(p, 'memoria'), m = oye(p, 'muta'); p.cambia('cajas', { nombre: 'cajas mías' }); localStorage.setItem('pm-plan:m:doc', JSON.stringify(d));
+  const v = oye(p, 'memoria'), m = oye(p, 'muta'); p.cambia('cajas', { nombre: 'cajas mías' }); localStorage.setItem('pm-hilo:m:doc', JSON.stringify(d));
   await hasta(() => v.some(e => e.que === 'conflicto'), 'no lo dice');
   igual([p.tarea('cajas').nombre, p.tarea('furgoneta').estado], ['cajas mías', 'hecho']); cierto(m.some(x => x.por === 'fuera' && x.id === 'furgoneta'), 'sin muta de fuera');
   await hasta(() => guardado().nodos.some(n => n.nombre === 'cajas mías'), 'no guarda la mezcla');
 });
 prueba('memoria: dos piezas con la misma clave no se pisan', async () => {
-  banco.innerHTML = '<pm-plan memoria="m"><pre>* a\n* b</pre></pm-plan><pm-plan memoria="m"><pre>* a\n* b</pre></pm-plan>'; const [x, y] = banco.querySelectorAll('pm-plan'); await x.listo; await y.listo;
+  banco.innerHTML = '<pm-hilo memoria="m"><pre>* a\n* b</pre></pm-hilo><pm-hilo memoria="m"><pre>* a\n* b</pre></pm-hilo>'; const [x, y] = banco.querySelectorAll('pm-hilo'); await x.listo; await y.listo;
   x.cambia('a', 'hecho'); y.cambia('b', 'hecho'); await hasta(() => x.tarea('b').estado === 'hecho' && y.tarea('a').estado === 'hecho', 'se pisan');
 });
 prueba('memoria: guardar fuera con un almacén propio y lento, y reintento si hay choque', async () => {
-  const PmPlan = customElements.get('pm-plan'), sitio = {}; let chocar = 1;
-  PmPlan.almacen = { lee: async k => sitio[k] ?? null, escribe: async (k, t) => { if (chocar-- > 0) throw { conflicto: true }; sitio[k] = t; } };
-  try { let p = await nuevo(); p.cambia('furgoneta', 'hecho'); await hasta(() => sitio['pm-plan:m:doc'], 'no guarda fuera'); igual(localStorage.length, 0);
+  const PmHilo = customElements.get('pm-hilo'), sitio = {}; let chocar = 1;
+  PmHilo.almacen = { lee: async k => sitio[k] ?? null, escribe: async (k, t) => { if (chocar-- > 0) throw { conflicto: true }; sitio[k] = t; } };
+  try { let p = await nuevo(); p.cambia('furgoneta', 'hecho'); await hasta(() => sitio['pm-hilo:m:doc'], 'no guarda fuera'); igual(localStorage.length, 0);
     p = await nuevo(); igual(p.tarea('furgoneta').estado, 'hecho'); }
-  finally { PmPlan.almacen = (await import('../src/core/memoria.js')).almacenLocal; }
+  finally { PmHilo.almacen = (await import('../src/core/memoria.js')).almacenLocal; }
 });
 prueba('memoria: un almacén que no contesta no rompe nada ni se escribe a ciegas', async () => {
-  const PmPlan = customElements.get('pm-plan'), antes = PmPlan.almacen; let escrito = 0; const calla = console.error; console.error = () => {};
-  PmPlan.almacen = { lee: async () => { throw new Error('caído'); }, escribe: () => { escrito++; } };
+  const PmHilo = customElements.get('pm-hilo'), antes = PmHilo.almacen; let escrito = 0; const calla = console.error; console.error = () => {};
+  PmHilo.almacen = { lee: async () => { throw new Error('caído'); }, escribe: () => { escrito++; } };
   try { const p = await nuevo(); p.cambia('furgoneta', 'hecho'); await tic(); igual([p.tarea('furgoneta').estado, escrito], ['hecho', 0]); }
-  finally { PmPlan.almacen = antes; console.error = calla; }
+  finally { PmHilo.almacen = antes; console.error = calla; }
 });
 
 // --- API y eventos ---
@@ -222,7 +222,7 @@ prueba('API: errores claros', async () => {
   cierto(falla(() => p.cambia('nada', 'hecho'), 'no-existe').includes('«nada»'), 'no dice cuál'); falla(() => p.cambia('cajas', 'terminado'), 'estado-desconocido');
   falla(() => p.crea('  '), 'sin-nombre'); falla(() => p.crea({ id: 'cajas', nombre: 'x' }), 'id-repetido'); falla(() => p.mueve('obra', { padre: 'cajas' }), 'ciclo');
   falla(() => p.cambia('cajas', { padre: null }), 'campo'); falla(() => p.cambia('cajas', { enlace: 'javascript:alert(1)' }), 'enlace'); falla(() => p.importa('{mal'), 'formato'); falla(() => p.exporta('pdf'), 'formato');
-  const q = document.createElement('pm-plan'); q.setAttribute('memoria', 'z'); falla(() => q.crea('x'), 'no-listo');
+  const q = document.createElement('pm-hilo'); q.setAttribute('memoria', 'z'); falla(() => q.crea('x'), 'no-listo');
 });
 prueba('lo que hace la persona en el árbol sale como muta de persona', async () => {
   const p = await plan(); await p.listo; const v = oye(p, 'muta'); pulsa(p.arbol, 'h'); boton(p.arbol, 'Sí').click();
@@ -285,6 +285,6 @@ window.resultado = { bien, mal: fallos.length, fallos };
 // al acabar, un plan de verdad para jugar
 localStorage.clear();
 document.getElementById('que').textContent = 'Ya puedes tocarlo tú';
-banco.innerHTML = '<pm-plan compacto barra anadir comentable src="../lab/hoy.org"></pm-plan>';
+banco.innerHTML = '<pm-hilo compacto barra anadir comentable src="../lab/hoy.org"></pm-hilo>';
 // las pruebas de arriba usan su propio banco; lo que guardan no queda
 </script>

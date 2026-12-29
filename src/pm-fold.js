@@ -3,7 +3,7 @@
 //   <pm-fold de="obra"></pm-fold>  <pm-tree id="obra">…</pm-tree>
 //   <pm-fold><pm-tree>…</pm-tree></pm-fold>
 //
-// Vale cualquier elemento con .pliegaTodo(rama?) y .despliegaTodo(rama?): <pm-tree>, <pm-timeline> plegable y <pm-plan>.
+// Vale cualquier elemento con .pliegaTodo(rama?) y .despliegaTodo(rama?): <pm-tree>, <pm-timeline> plegable y <pm-hilo>.
 // Atributos: de (id del que manda; sin él, el que lleva dentro) · rama (id: solo esa rama).
 // Propiedad: .objetivo (el elemento, si se quiere dar desde código).
 // Eventos: ninguno propio; el objetivo lanza su 'pliega'.

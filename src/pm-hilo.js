@@ -1,11 +1,11 @@
-// <pm-plan>: organismo. Un árbol de tareas, su línea de tiempo y su memoria, en una pieza que manejan igual una
-// persona y un programa.
+// <pm-hilo>: Hilo, un árbol de tareas multiuso con línea de tiempo, memoria y eventos. Lo manejan igual una persona
+// y un programa (o una IA).
 //
-//   <pm-plan memoria="viaje" compacto barra><pre>
+//   <pm-hilo memoria="viaje" compacto barra><pre>
 //   * El viaje
 //   ** DONE Billetes
 //   ** TOCA Alojamiento
-//   </pre></pm-plan>
+//   </pre></pm-hilo>
 //
 // Por dentro: <pm-tally>, <pm-fold>, <pm-tree>, <pm-timeline> y, al señalar una tarea, una barra con su ruta, su
 // historia y su rama. Con vista="lista" es una lista para tachar (<pm-list>).
@@ -23,7 +23,7 @@
 //   Último argumento opcional { por: persona } si lo ha pedido alguien a mano.
 //   .exporta(org | json) → texto   .importa(texto u objeto) sustituye todo   .olvida() vuelve a lo de la página
 //   .muestra(id) · .pliegaTodo(rama?) · .despliegaTodo(rama?) · .anota({ texto }) (suceso suelto)
-// Guardar fuera del navegador: PmPlan.almacen = { lee, escribe, ... } o plan.almacen (ver core/memoria.js).
+// Guardar fuera del navegador: PmHilo.almacen = { lee, escribe, ... } o plan.almacen (ver core/memoria.js).
 // Propiedades: .listo · .nodos · .data · .estado · .historial · .elegida · .almacen · .arbol y .linea (las piezas).
 // Eventos (suben y salen del shadow):
 //   muta { que: crear | estado | mover | nombre | nota | responder | editar | quitar, id, campos,
@@ -99,9 +99,9 @@ export class PlanError extends Error {
     constructor(codigo, mensaje) { super(mensaje); this.name = 'PlanError'; this.codigo = codigo; }
 }
 
-export class PmPlan extends HTMLElement {
+export class PmHilo extends HTMLElement {
     static observedAttributes = [...DEL_ARBOL, 'max', 'src', 'vista', 'memoria'];
-    // dónde guarda el atributo «memoria»; se cambia para todos (PmPlan.almacen) o para uno (plan.almacen)
+    // dónde guarda el atributo «memoria»; se cambia para todos (PmHilo.almacen) o para uno (plan.almacen)
     static almacen = almacenLocal;
 
     constructor() {
@@ -222,7 +222,7 @@ export class PmPlan extends HTMLElement {
             else if (s || pre) this.data = leeOrg((s || pre).textContent.replace(/^\s*\n/, ''));
             else if (this.querySelector(':scope > ul, :scope > ol')) this.nodos = this.deLista();
             else if (this.textContent.trim()) this.data = leeOrg(this.textContent.trim());
-        } catch (e) { console.error('pm-plan: los datos de dentro no valen', e); }
+        } catch (e) { console.error('pm-hilo: los datos de dentro no valen', e); }
     }
 
     // <ul> y <ol>, anidadas; un título antes de la lista es su sección; casilla marcada, <s> o <del> = hecho
@@ -264,7 +264,7 @@ export class PmPlan extends HTMLElement {
             else if (/\.(md|markdown)([?#]|$)/i.test(url)) this.nodos = customElements.get('pm-tree').desdeTexto(t);
             else this.data = JSON.parse(t);
         } catch (e) {
-            console.error('pm-plan: no puedo leer ' + url, e);
+            console.error('pm-hilo: no puedo leer ' + url, e);
             this.emite('fallo', { src: url });
         }
     }
@@ -293,7 +293,7 @@ export class PmPlan extends HTMLElement {
     }
 
     // --- memoria ---
-    get almacen() { return this.propio || PmPlan.almacen; }
+    get almacen() { return this.propio || PmHilo.almacen; }
     set almacen(a) { this.propio = a; if (this.mem) this.recuerdaDe(); }
     doc() { return { nodos: this.visibles(), sucesos: this.arbol.historial, plegados: [...this.arbol.plegados], org: this.org }; }
     // la tarea que aún se está escribiendo no cuenta
@@ -311,7 +311,7 @@ export class PmPlan extends HTMLElement {
         const nombre = this.getAttribute('memoria');
         this.estadoMem.hidden = nombre === null;
         if (nombre === null) return;
-        const clave = 'pm-plan:' + (nombre || location.pathname);
+        const clave = 'pm-hilo:' + (nombre || location.pathname);
         // si ya había otra memoria, se parte otra vez de la página y no de lo que venía de la anterior
         if (this.partida) this.aplica(this.partida);
         else this.partida = copia(this.doc());
@@ -455,7 +455,7 @@ export class PmPlan extends HTMLElement {
     exporta(formato = 'org') {
         const { nodos, sucesos, org } = this.doc();
         if (formato === 'org') return escribeOrg({ nodos, sucesos, org });
-        if (formato === 'json') return JSON.stringify({ formato: 'pm-plan', v: 1, nodos, sucesos, ...(org && { org }) }, null, 2);
+        if (formato === 'json') return JSON.stringify({ formato: 'pm-hilo', v: 1, nodos, sucesos, ...(org && { org }) }, null, 2);
         throw new PlanError('formato', `Formato «${formato}» desconocido: org o json.`);
     }
     // sustituye todo el árbol y su historia por lo que venga (org o JSON, texto u objeto)
@@ -605,14 +605,14 @@ export class PmPlan extends HTMLElement {
         cuerpo.hidden = !abierto;
         boton.setAttribute('aria-expanded', String(abierto));
         const k = this.getAttribute('recuerda');
-        if (k) try { localStorage.setItem('pm-plan:' + k, JSON.stringify(Object.keys(this.paneles).filter((n) => this.paneles[n].cuerpo.hidden))); } catch { /* sin storage */ }
+        if (k) try { localStorage.setItem('pm-hilo:' + k, JSON.stringify(Object.keys(this.paneles).filter((n) => this.paneles[n].cuerpo.hidden))); } catch { /* sin storage */ }
         this.emite('pliega', { panel: nombre, abierto });
     }
     recupera() {
         const k = this.getAttribute('recuerda');
         if (!k) return;
         try {
-            const cerrados = JSON.parse(localStorage.getItem('pm-plan:' + k)) || [];
+            const cerrados = JSON.parse(localStorage.getItem('pm-hilo:' + k)) || [];
             for (const [nombre, { boton, cuerpo }] of Object.entries(this.paneles)) {
                 cuerpo.hidden = cerrados.includes(nombre);
                 boton.setAttribute('aria-expanded', String(!cuerpo.hidden));
@@ -639,4 +639,4 @@ export class PmPlan extends HTMLElement {
     get eventos$() { return this.arbol.eventos$; }
     get muta$() { return this.flujo('muta'); }
 }
-define('pm-plan', PmPlan);
+define('pm-hilo', PmHilo);

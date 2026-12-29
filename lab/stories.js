@@ -48,8 +48,8 @@ const pasado = [
 export const stories = [
     {
         id: 'compra',
-        tag: 'pm-plan',
-        file: 'pm-plan.js',
+        tag: 'pm-hilo',
+        file: 'pm-hilo.js',
         nombre: 'La lista de la compra',
         about: 'Se apunta en un segundo, se tacha con el pulgar y la semana que viene se vuelve a empezar. Se guarda sola. A pantalla completa en compra.html.',
         attrs: { vista: 'lista', memoria: 'lab-compra' },
@@ -78,9 +78,9 @@ export const stories = [
         ],
     },
     {
-        tag: 'pm-plan',
-        file: 'pm-plan.js',
-        nombre: 'Plan: árbol y tiempo',
+        tag: 'pm-hilo',
+        file: 'pm-hilo.js',
+        nombre: 'Hilo: árbol, tiempo y memoria',
         about: 'El árbol, su línea de tiempo y su memoria en una pieza. Toca una tarea y se señala su historia; toca un suceso y se abre su tarea. Sale y entra en .org y JSON.',
         attrs: { compacto: true, barra: true, anadir: true, comentable: true, editable: false, max: '8', memoria: '', tema: '' },
         data: { nodos: viaje, sucesos: pasado },
