@@ -45,6 +45,31 @@ const pasado = [
     { cuando: hace(35), tipo: 'estado', id: 'botas', nombre: 'domar las botas', a: 'en marcha' },
 ];
 
+
+export const cabana = `* La cabaña
+** Cimientos
+*** DONE medir el terreno
+*** DONE encargar la piedra
+*** DONE nivelar
+** Muros
+*** DONE levantar el del norte
+*** NEXT levantar el del sur
+*** TODO huecos de ventana
+** Tejado
+*** TOCA teja o chapa
+*** WAITING las vigas
+*** TODO aislante
+** Agua
+*** NEXT buscar el pozo
+*** TODO la fosa
+** Luz
+*** DONE pedir el alta
+*** WAITING el electricista
+** Huerta
+*** TODO vallar
+*** TODO bancales
+`;
+
 export const stories = [
     {
         id: 'compra',
@@ -84,6 +109,24 @@ export const stories = [
         about: 'El árbol, su línea de tiempo y su memoria en una pieza. Toca una tarea y se señala su historia; toca un suceso y se abre su tarea. Sale y entra en .org y JSON.',
         attrs: { compacto: true, barra: true, anadir: true, comentable: true, editable: false, max: '8', memoria: '', tema: '' },
         data: { nodos: viaje, sucesos: pasado },
+    },
+    {
+        id: 'hexagonos',
+        tag: 'pm-hilo',
+        file: 'pm-hilo.js',
+        nombre: 'El árbol en hexágonos',
+        about: 'Lo más importante en el centro y cada rama junto a su madre: de un vistazo, qué falta. Toca uno; el botón de arriba vuelve al árbol.',
+        attrs: { vista: 'hexagonos', editable: true, compacto: true, tema: '' },
+        slot: '<pre>' + cabana + '</pre>',
+    },
+    {
+        id: 'compra-hexagonos',
+        tag: 'pm-hilo',
+        file: 'pm-hilo.js',
+        nombre: 'La compra en hexágonos',
+        about: 'La misma lista de la compra, vista como mapa: cada sección es una isla que se llena.',
+        attrs: { vista: 'hexagonos', editable: true, memoria: 'lab-compra' },
+        slot: '<ul><li>Papel del culo</li><li>Fruta y verdura<ul><li>Tomates</li><li>Plátanos</li><li>Cebollas</li></ul></li><li>Nevera<ul><li>Leche</li><li>Huevos</li><li>Yogures</li></ul></li><li>Despensa<ul><li>Café</li><li>Arroz</li></ul></li><li>Casa<ul><li>Lavavajillas</li></ul></li></ul>',
     },
     {
         tag: 'pm-tally',

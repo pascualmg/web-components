@@ -24,3 +24,4 @@ export { PmList } from './pm-list.js';
 export { PlanError } from './pm-hilo.js';
 export { leeOrg, escribeOrg } from './core/plan-org.js';
 export { almacenLocal } from './core/memoria.js';
+export { PmHexmap } from './pm-hexmap.js';

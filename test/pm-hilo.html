@@ -270,6 +270,49 @@ prueba('lista: al volver está como se dejó, y los nombres entran como texto', 
   [p, l] = await compra(); igual(cosas(l).length, 4); cierto(cosas(l).includes('Papel del culo ✓'), 'no se acuerda'); cierto(!l.shadowRoot.querySelector('img'), 'ha entrado HTML');
 });
 
+// --- hexágonos ---
+const hex = async (atributos = 'editable', nodos = obra) => { const p = await monta(`<pm-hilo vista="hexagonos" ${atributos}></pm-hilo>`); p.data = nodos; await p.listo; await tic(); return [p, p.shadowRoot.querySelector('pm-hexmap')]; };
+const celda = (h, id) => de(h, '.mapa .celda').find(c => c.dataset.id === id);
+const sitios = h => Object.fromEntries(de(h, '.mapa .celda').map(c => [c.dataset.id, c.style.left + ' ' + c.style.top]));
+const tecla = (h, key) => h.shadowRoot.activeElement.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true, composed: true, cancelable: true }));
+prueba('hexágonos: una celda por tarea, con estado en color, signo y nombre; árbol de ARIA', async () => {
+  const [p, h] = await hex(); igual(de(h, '.mapa [role=treeitem]').length, 5); cierto(p.arbol.hidden, 'sigue el árbol');
+  const b = celda(h, 'h').querySelector('button'); igual([b.getAttribute('aria-label'), b.getAttribute('aria-level'), b.querySelector('.signo').textContent], ['horno, te toca', '3', '?']);
+  igual(celda(h, 'c').querySelector('button').getAttribute('aria-label'), 'cocina, pendiente, 1 de 2 hechas'); igual(de(h, '[tabindex="0"]').length, 1);
+  cierto(de(h, '.mapa button').every(x => x.getBoundingClientRect().width >= 44), 'no se puede tocar');
+});
+prueba('hexágonos: ir y volver con el botón no pierde lo elegido ni lo plegado', async () => {
+  const [p, h] = await hex(); celda(h, 'g').querySelector('button').click(); await tic(); p.pliegaTodo('c');
+  boton(p, 'Árbol').click(); cierto(!p.arbol.hidden && h.hidden, 'no vuelve'); igual([p.elegida, p.arbol.plegados.has('c')], ['g', true]); igual(boton(p, 'Árbol').getAttribute('aria-pressed'), 'true');
+  p.despliegaTodo(); boton(p, 'Hexágonos').click(); await tic(); igual(celda(h, 'g').querySelector('button').getAttribute('aria-selected'), 'true');
+});
+prueba('hexágonos: tocar elige y avisa; la barra deja contestar y marcar, como persona', async () => {
+  const [p, h] = await hex(); const v = oye(p, 'elige'), m = oye(p, 'muta'); celda(h, 'h').querySelector('button').click();
+  igual([v.length, v[0].id, v[0].desde], [1, 'h', 'hexagonos']); igual(p.shadowRoot.querySelector('.senal strong').textContent, 'horno');
+  boton(p, 'Sí').click(); await tic(); igual([p.tarea('h').respuesta, m.at(-1).por, m.at(-1).que], ['Sí', 'persona', 'responder']);
+  boton(p, 'Hecho').click(); await tic(); igual(p.tarea('h').estado, 'hecho'); cierto(celda(h, 'h').querySelector('button.hecho'), 'no cambia el color');
+});
+prueba('hexágonos: cambiar un estado no mueve nada', async () => {
+  const [p, h] = await hex(); const antes = sitios(h); p.cambia('g', 'en marcha'); p.cambia('o', 'hecho'); await tic(); igual(sitios(h), antes);
+});
+prueba('hexágonos: lo plegado sale agrupado, se entra en la rama y se vuelve', async () => {
+  const [p, h] = await hex(); p.pliegaTodo('c'); await tic(); igual(de(h, '.mapa .celda').length, 3); const b = celda(h, 'c').querySelector('button'); igual(b.getAttribute('aria-expanded'), 'false'); cierto(celda(h, 'c').querySelector('.aviso'), 'no avisa de que dentro te toca');
+  b.click(); await tic(); igual(Object.keys(sitios(h)).sort(), ['c', 'g', 'h']); boton(h, '‹ Volver').click(); await tic(); igual(Object.keys(sitios(h)).sort(), ['c', 'l', 'o']);
+});
+prueba('hexágonos: con teclado, por la familia', async () => {
+  const [p, h] = await hex(); celda(h, 'o').querySelector('button').focus(); const donde = () => h.shadowRoot.activeElement.closest('.celda').dataset.id;
+  tecla(h, 'ArrowDown'); igual(donde(), 'c'); tecla(h, 'ArrowRight'); igual(donde(), 'l'); tecla(h, 'ArrowLeft'); tecla(h, 'ArrowDown'); igual(donde(), 'h'); tecla(h, 'ArrowUp'); igual(donde(), 'c');
+  p.pliegaTodo('c'); await tic(); celda(h, 'c').querySelector('button').focus(); tecla(h, 'ArrowDown'); igual(donde(), 'c'); tecla(h, 'ArrowDown'); tecla(h, 'Escape'); igual(donde(), 'c'); igual(de(h, '.mapa .celda').length, 3);
+});
+prueba('hexágonos: elegir desde fuera una tarea agrupada la enseña; muchas tareas no se apelotonan', async () => {
+  const muchas = [{ id: 'r', nombre: 'r' }, ...Array.from({ length: 199 }, (_, i) => ({ id: 'n' + i, padre: 'r', nombre: 'tarea ' + i }))];
+  const [p, h] = await hex('', muchas); cierto(de(h, '.mapa .celda').length < 90, 'salen todas'); cierto(de(h, '.mapa .nombre').some(x => x.textContent.endsWith(' más')), 'sin «+N»');
+  p.muestra('n198'); await tic(); cierto(celda(h, 'n198'), 'no se ve'); igual(celda(h, 'n198').querySelector('button').getAttribute('aria-selected'), 'true');
+});
+prueba('hexágonos: varias raíces tienen un centro común, y los nombres entran como texto', async () => {
+  const [, h] = await hex('', [{ id: 'a', nombre: '<img src=x onerror="window.roto=1">' }, { id: 'b', nombre: 'b' }]); cierto(!h.shadowRoot.querySelector('img'), 'ha entrado HTML'); igual(de(h, '.mapa .nombre')[0].textContent, 'Todo');
+});
+
 const lento = new URLSearchParams(location.search).has('lento'), lista = document.getElementById('lista'), cuenta = document.getElementById('cuenta');
 const espera = ms => new Promise(r => setTimeout(r, ms));
 let bien = 0;

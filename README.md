@@ -38,6 +38,7 @@ Para producción, fija una versión en vez de `@main` (por ejemplo `@v0.12.0`).
 | `<pm-timeline>` | Lo que va pasando en un árbol (o en un flujo de RxJS), en una línea de tiempo. |
 | `<pm-hilo>` | El árbol, su línea de tiempo y su memoria en una pieza, con API por id, eventos, y ida y vuelta a `.org` y JSON. Con `vista="lista"`, una lista para tachar. Demo: `lab/compra.html`. |
 | `<pm-list>` | La vista de lista de `pm-hilo`. |
+| `<pm-hexmap>` | La vista `vista="hexagonos"` de `pm-hilo`: el árbol como mapa de hexágonos, para ver de un vistazo qué falta. |
 | `<pm-tally>` | Cuánto va hecho de un árbol y cuántas tareas hay en cada estado; tocar uno lleva a la siguiente. |
 | `<pm-fold>` | «Plegar todo» y «Desplegar todo» para un árbol, una línea de tiempo o un plan. |
 | `<pm-hex>` | El hexágono de estado, suelto. |
@@ -111,7 +112,7 @@ python3 -m http.server 8000   # y abre http://localhost:8000/lab/
 
 ## Pruebas
 
-`node test/plan-org.mjs` prueba el `.org` sin navegador. `test/pm-tree.html` y `test/pm-hilo.html` se abren en el navegador (con el servidor local de arriba) y pintan el resultado; con `?lento` se ven
+`node test/plan-org.mjs` y `node test/hex-layout.mjs` prueban el `.org` y la colocación sin navegador. `test/pm-tree.html` y `test/pm-hilo.html` se abren en el navegador (con el servidor local de arriba) y pintan el resultado; con `?lento` se ven
 pasar una a una.
 
 ## Añadir un componente
