@@ -149,7 +149,7 @@ class PmTree extends HTMLElement {
   publica() { this.dispatchEvent(new CustomEvent('datos', { detail: this.nodos })); }
   busca(id) { return this.lista.find(n => n.id === String(id)); }
   hijos(id) { return this.lista.filter(n => n.padre === id).map((n, i) => [n, n.orden ?? i]).sort((a, b) => a[1] - b[1]).map(x => x[0]); }
-  hojas(n) { const h = this.hijos(n.id); return h.length ? h.flatMap(x => this.hojas(x)) : [n]; }
+  hojas(n) { const h = this.hijos(n.id); return h.length ? h.flatMap(x => this.hojas(x)) : n.seccion && estado(n) === 'pendiente' ? [] : [n]; }
   pon(n) { const v = this.busca(n.id); this.nodos = v ? this.lista.map(x => x === v ? { ...x, ...n } : x) : [...this.lista, n]; }
   quita(id) { const fuera = new Set([String(id)]); for (let k = 0; k !== fuera.size;) { k = fuera.size; this.lista.forEach(n => fuera.has(n.padre) && fuera.add(n.id)); } this.nodos = this.lista.filter(n => !fuera.has(n.id)); }
   // colgar de una tarea otra lista (el árbol de otra sesión, otro fichero): sus ids llevan prefijo para no chocar y repetirlo la sustituye

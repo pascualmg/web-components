@@ -45,7 +45,7 @@ import './pm-fold.js';
 import './pm-list.js';
 import './pm-hexmap.js';
 import { foto, viaja } from './core/viaje.js';
-import { canon, compara, leeOrg, escribeOrg, ficha, libre, CORTO, ESTADOS } from './core/plan-org.js';
+import { canon, compara, leeOrg, escribeOrg, ficha, libre, esSeccion, CORTO, ESTADOS } from './core/plan-org.js';
 import { Memoria, almacenLocal } from './core/memoria.js';
 
 const DEL_ARBOL = ['editable', 'anadir', 'compacto', 'ordenable', 'comentable', 'barra', 'recuerda'];
@@ -411,7 +411,7 @@ export class PmHilo extends HTMLElement {
     // qué toca: lo que esté en «te toca»; si no, lo que esté en marcha; si no, lo siguiente pendiente. null si no queda nada
     toca() {
         const ns = this.lista(), madres = new Set(ns.map((n) => n.padre));
-        const hoja = (estado) => ns.find((n) => n.estado === estado && !madres.has(n.id));
+        const hoja = (estado) => ns.find((n) => n.estado === estado && !madres.has(n.id) && !esSeccion(n));
         const n = ns.find((x) => x.estado === 'te toca' && (x.pregunta || !madres.has(x.id))) || ns.find((x) => x.estado === 'te toca') || hoja('en marcha') || hoja('pendiente');
         if (!n) return null;
         const ruta = [];

@@ -80,7 +80,7 @@ export class PmTally extends HTMLElement {
         const hojas = [];
         const baja = (p) => (hijos.get(p) || []).map((n, i) => [n, n.orden ?? i]).sort((a, b) => a[1] - b[1]).forEach(([n]) => {
             const id = String(n.id), estado = estadoDe(n.estado);
-            if (!hijos.has(id)) { hojas.push(estado); por[estado].push(id); return; }
+            if (!hijos.has(id)) { if (n.seccion && estado === 'pendiente') return; hojas.push(estado); por[estado].push(id); return; }
             if (estado === 'te toca' && n.pregunta) por[estado].push(id);
             baja(id);
         });

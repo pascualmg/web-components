@@ -271,7 +271,9 @@ prueba('lista: al volver está como se dejó, y los nombres entran como texto', 
 });
 
 // --- hexágonos ---
-const hex = async (atributos = 'editable', nodos = obra) => { const p = await monta(`<pm-hilo vista="hexagonos" ${atributos}></pm-hilo>`); p.data = nodos; await p.listo; await tic(); return [p, p.shadowRoot.querySelector('pm-hexmap')]; };
+// las celdas nuevas entran creciendo: se mide cuando ya han acabado
+const quietas = h => Promise.all(h.shadowRoot.getAnimations().filter(a => a.effect.getTiming().iterations !== Infinity).map(a => a.finished.catch(() => {})));
+const hex = async (atributos = 'editable', nodos = obra) => { const p = await monta(`<pm-hilo vista="hexagonos" ${atributos}></pm-hilo>`); p.data = nodos; await p.listo; await tic(); const h = p.shadowRoot.querySelector('pm-hexmap'); await quietas(h); return [p, h]; };
 const celda = (h, id) => de(h, '.mapa .celda').find(c => c.dataset.id === id);
 const sitios = h => Object.fromEntries(de(h, '.mapa .celda').map(c => [c.dataset.id, c.style.left + ' ' + c.style.top]));
 const tecla = (h, key) => h.shadowRoot.activeElement.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true, composed: true, cancelable: true }));
@@ -322,6 +324,15 @@ prueba('panal: elegir en el árbol con el panal escondido no cuelga, y al volver
 prueba('panal: cambiar de vista varias veces seguidas no deja restos ni pierde lo elegido', async () => {
   const [p] = await hex(); p.elige('g', 'codigo'); for (const v of ['Árbol', 'Panal', 'Árbol', 'Panal']) { boton(p, v).click(); await espera(60); }
   for (let i = 0; i < 40 && p.viajando; i++) await espera(100); igual([p.elegida, p.viajando, p.capa.children.length, p.vistaHex.hidden], ['g', false, 0, false]);
+});
+prueba('panal: en un móvil estrecho las celdas no bajan de 44 px, tampoco con muchas y hondas', async () => {
+  const nodos = [{ id: 'r', nombre: 'raíz' }];
+  for (let i = 0; i < 6; i++) { nodos.push({ id: 'g' + i, padre: 'r', nombre: 'grupo ' + i }); for (let j = 0; j < 4; j++) nodos.push({ id: i + '-' + j, padre: 'g' + i, nombre: 'cosa ' + j }); }
+  for (const ancho of [280, 320, 360, 390]) {
+    const [p, h] = await hex('editable style="width:' + ancho + 'px"', nodos);
+    const menor = Math.min(...de(h, '.mapa button').map(b => b.getBoundingClientRect().width));
+    cierto(menor >= 44, ancho + ' px: ' + menor);
+  }
 });
 for (const [nombre, f] of pruebas) {
   const li = document.createElement('li'), m = document.createElement('b'); m.textContent = '⬢'; li.append(m, nombre); li.className = 'va'; lista.append(li);

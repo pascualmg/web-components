@@ -7,7 +7,7 @@
 // Apuntar algo que ya estaba lo vuelve a poner por coger. Lo tachado baja al final de su sección.
 // Propiedad: .plan. Partes: ::part(alta), ::part(seccion), ::part(cosa). Tokens: los de <pm-tree>.
 import { define, sheet } from './core/dom.js';
-import { ficha } from './core/plan-org.js';
+import { ficha, esSeccion } from './core/plan-org.js';
 
 const styles = sheet(`
 :host { display: block; color: var(--pm-text, #444); font: 400 17px/1.35 var(--pm-font, system-ui, sans-serif); }
@@ -88,8 +88,8 @@ export class PmList extends HTMLElement {
         const arriba = hijas.get(base) || [];
         return {
             base,
-            sueltas: arriba.filter((n) => !hijas.has(n.id)),
-            secciones: arriba.filter((n) => hijas.has(n.id)).map((n) => ({ ...n, cosas: hojas(n) })),
+            sueltas: arriba.filter((n) => !hijas.has(n.id) && !esSeccion(n)),
+            secciones: arriba.filter((n) => hijas.has(n.id) || esSeccion(n)).map((n) => ({ ...n, cosas: hojas(n).filter((x) => !esSeccion(x)) })),
         };
     }
 

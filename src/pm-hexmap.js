@@ -9,7 +9,7 @@
 // Propiedad: .plan. Partes: ::part(mapa), ::part(migas), ::part(leyenda). Tokens: los de <pm-tree>.
 import { define, sheet } from './core/dom.js';
 import { coloca, TODO, VECINAS } from './core/hex-layout.js';
-import { estadoLimpio, canon } from './core/plan-org.js';
+import { estadoLimpio, canon, esSeccion } from './core/plan-org.js';
 
 const CLASE = { pendiente: 'pendiente', 'en marcha': 'marcha', 'en espera': 'espera', 'te toca': 'toca', hecho: 'hecho' };
 // el signo acompaña siempre al color
@@ -172,7 +172,7 @@ export class PmHexmap extends HTMLElement {
         const sabe = new Map();
         const mira = (id, n) => {
             const hs = hijas.get(id) || [];
-            const x = hs.length ? { hechas: 0, total: 0 } : { hechas: n?.estado === 'hecho' ? 1 : 0, total: 1 };
+            const x = hs.length ? { hechas: 0, total: 0 } : esSeccion(n) ? { hechas: 0, total: 0 } : { hechas: n?.estado === 'hecho' ? 1 : 0, total: 1 };
             for (const h of hs) { const y = mira(h.id, h); x.hechas += y.hechas; x.total += y.total; }
             sabe.set(id, x);
             return x;
@@ -254,7 +254,7 @@ export class PmHexmap extends HTMLElement {
             const madreDeAlgo = !c.mas && (c.hijas > 0 || (c.id === TODO && orden.length > 0));
             const grupo = c.dentro.length > 0;
             // una madre con todo lo suyo hecho está hecha, aunque nadie la haya tachado
-            if (madreDeAlgo && s.hechas === s.total && estado !== 'te toca') estado = 'hecho';
+            if (madreDeAlgo && s.total && s.hechas === s.total && estado !== 'te toca') estado = 'hecho';
             const letra = w >= 100 ? 14 : w >= 74 ? 12.5 : 11;
             // una palabra que no cabe se corta con guion, no por donde caiga
             const cabe = Math.max(5, Math.floor((w * 0.86) / (letra * 0.6)));
