@@ -2,6 +2,24 @@
 // (--bg1, --head1, ...) en :root. Los componentes no leen estas variables directamente:
 // leen los tokens --pm-* de tokens.js, que por defecto apuntan aqui.
 export const themes = {
+        // berenjena y magenta, con los colores que significan algo de Solarized
+        'selene': {
+            'act1': '#2a1433', 'act2': '#a31db1', 'base': '#d9a6e8', 'base-dim': '#8a6a96',
+            'bg1': '#140a18', 'bg2': '#1d0f23', 'bg3': '#0e0711', 'bg4': '#0a050c',
+            'bg-alt': '#2a1433', 'border': '#7a4a8c', 'cblk': '#f3d6ff', 'cblk-bg': '#1d0f23',
+            'cblk-ln': '#bc6ec5', 'cblk-ln-bg': '#2a1433', 'cursor': '#d33fe0', 'const': '#e070f0',
+            'comment': '#a184ad', 'comment-light': '#a184ad', 'comment-bg': '#1d0f23', 'comp': '#e070f0',
+            'err': '#ff5f59', 'func': '#bc6ec5', 'head1': '#e070f0', 'head1-bg': '#2a1433',
+            'head2': '#4fd1c5', 'head2-bg': '#122420', 'head3': '#a8c023', 'head3-bg': '#1f2210',
+            'head4': '#e0b02e', 'head4-bg': '#2a2110', 'highlight': '#a31db1', 'highlight-dim': '#4a1a57',
+            'keyword': '#bc6ec5', 'lnum': '#7a5a88', 'mat': '#b58900', 'meta': '#cb4b16',
+            'str': '#2aa198', 'suc': '#a8c023', 'ttip': '#d9a6e8', 'ttip-sl': '#a31db1',
+            'ttip-bg': '#2a1433', 'type': '#e0b02e', 'var': '#5aaef0', 'war': '#cb4b16',
+            'aqua': '#2aa198', 'aqua-bg': '#122420', 'green': '#859900', 'green-bg': '#1f2210',
+            'green-bg-s': '#2b3010', 'cyan': '#4fd1c5', 'red': '#dc322f', 'red-bg': '#2f1118',
+            'red-bg-s': '#45151c', 'blue': '#268bd2', 'blue-bg': '#13202e', 'blue-bg-s': '#1a2f45',
+            'magenta': '#bc6ec5', 'yellow': '#b58900', 'yellow-bg': '#2a2110', 'icon-invert': '1'
+        },
         'spacemacs-dark': {
             'act1': '#222226', 'act2': '#5d4d7a', 'base': '#b2b2b2', 'base-dim': '#686868',
             'bg1': '#292b2e', 'bg2': '#212026', 'bg3': '#100a14', 'bg4': '#0a0814',
