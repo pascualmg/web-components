@@ -125,7 +125,7 @@ class PmTree extends HTMLElement {
         if (nombre !== a[1]) apunte('nombre', id, { de: a[1], a: est }); if (padre !== a[2]) apunte('movida', id, { a: est }); }
       for (const id in antes) if (!(id in ahora)) apunte('quitada', id, { a: antes[id][0] }); }
     this.apunta(); }
-  anota(e) { if (e.clave && this.hechos.some(x => x.clave === e.clave)) return; const ev = { cuando: Date.now(), ...e }; this.hechos.push(ev); if (this.hechos.length > (this.tope || 200)) this.hechos.shift(); this.sucedidos++; this.apunta(); this.emite('evento', structuredClone(ev)); }
+  anota(e) { if (e.clave && this.hechos.some(x => x.clave === e.clave)) return; const ev = { cuando: Date.now(), ...(e.yo && this.autor && { autor: this.autor }), ...e }; this.hechos.push(ev); if (this.hechos.length > (this.tope || 200)) this.hechos.shift(); this.sucedidos++; this.apunta(); this.emite('evento', structuredClone(ev)); }
   get historial() { return structuredClone(this.hechos); }
   // tareas y pasado tal como estaban guardados: se enseñan sin contar como cambios
   restaura(ns, hechos = []) { this.hechos = structuredClone(hechos); this.foto = null; this.nodos = ns; this.foto = this.retrato(); this.apunta(); }

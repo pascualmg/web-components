@@ -39,7 +39,14 @@ polygon { fill: color-mix(in srgb, var(--pm-strong, #111) var(--t), var(--surf))
 .borde, .dentro { position: absolute; clip-path: ${HEX}; }
 .borde { inset: 0; background: color-mix(in srgb, var(--c) calc(var(--rim) * var(--n)), var(--surf)); }
 .dentro { inset: var(--borde); background: color-mix(in srgb, var(--c) calc(var(--p) * var(--n)), var(--surf)); overflow: hidden; }
-.lleno { position: absolute; left: 0; right: 0; bottom: 0; background: color-mix(in srgb, var(--pm-good, #2d7d45) 38%, transparent); transition: height .4s; }
+.lleno { position: absolute; inset: 0; background: color-mix(in srgb, var(--pm-good, #2d7d45) 38%, transparent); transform: translateY(var(--falta)); }
+.efecto { position: absolute; inset: 0; pointer-events: none; }
+.destello { clip-path: none; }
+.destello::before, .eco { content: ''; position: absolute; inset: 0; clip-path: ${HEX}; }
+.destello::before { background: var(--pm-good, #2d7d45); -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask-composite: exclude; padding: 5px; }
+.destello.ajeno::before { background: var(--pm-accent, #2f6fab); }
+.quien { inset: auto; left: 50%; top: -6px; z-index: 6; max-width: 130px; padding: 3px 9px; border-radius: 99px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; background: var(--pm-strong, #111); color: var(--surf); font: 700 12px/1.3 var(--pm-font, system-ui, sans-serif); translate: -50% 0; opacity: 0; }
+.voz { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 .lleno::before { content: ''; position: absolute; left: 0; right: 0; top: 0; height: 2px; background: var(--pm-good, #2d7d45); }
 .txt { position: absolute; inset: 14% 5%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; text-align: center; }
 .signo { font: 700 calc(var(--w) * .17)/1 system-ui, sans-serif; color: var(--sc, currentColor); }
@@ -52,6 +59,7 @@ polygon { fill: color-mix(in srgb, var(--pm-strong, #111) var(--t), var(--surf))
 .toca { --c: var(--pm-bar, #d0214f); color: var(--surf); filter: drop-shadow(0 0 7px color-mix(in srgb, var(--pm-bar, #d0214f) 75%, transparent)); }
 .toca .borde, .toca .dentro { background: var(--c); }
 .toca .signo { font-size: calc(var(--w) * .28); }
+.latido { position: absolute; inset: 0; clip-path: ${HEX}; background: #fff; opacity: 0; pointer-events: none; }
 .toca .lleno { background: color-mix(in srgb, var(--surf) 25%, transparent); }
 .hecho { --c: var(--pm-good, #2d7d45); --p: 10%; --rim: 45%; --borde: 2px; --sc: var(--pm-good, #2d7d45); color: var(--pm-muted, #666); }
 .hecho .lleno { display: none; }
@@ -73,7 +81,7 @@ polygon { fill: color-mix(in srgb, var(--pm-strong, #111) var(--t), var(--surf))
 .leyenda .hex { position: relative; inset: auto; flex: none; width: 20px; height: 23px; transform: none; filter: none; animation: none; --n: 1; --borde: 2px; pointer-events: none; }
 .leyenda .txt { inset: 0; }
 .leyenda .signo { font-size: 10px; }
-@media (prefers-reduced-motion: no-preference) { .mapa .toca .dentro { animation: llama 2.6s ease-in-out infinite; } @keyframes llama { 50% { filter: brightness(1.13); } } }
+@media (prefers-reduced-motion: no-preference) { .latido { animation: llama 2.6s ease-in-out infinite; } @keyframes llama { 50% { opacity: .16; } } }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
 @media (forced-colors: active) { .borde { background: CanvasText; } .dentro { background: Canvas; } [aria-selected=true] .borde, :focus-visible .borde { background: Highlight; } }
 `);
@@ -91,10 +99,15 @@ export class PmHexmap extends HTMLElement {
         this.camino = [];
         this.donde = new Map();
         this.celdas = [];
+        this.estados = new Map();
+        this.llenos = new Map();
+        this.ajenos = new Set();
+        this.voz = atr(el('p', { className: 'voz' }), { role: 'status' });
+        this.ajeno = (e) => { if (e.detail.por === 'fuera') this.ajenos.add(e.detail.id); };
         this.migas = atr(el('nav', { className: 'migas', hidden: true }), { part: 'migas', 'aria-label': 'Dónde estás' });
-        this.mapa = atr(el('div', { className: 'mapa' }), { part: 'mapa', role: 'tree', 'aria-label': 'Tareas en hexágonos' });
+        this.mapa = atr(el('div', { className: 'mapa' }), { part: 'mapa', role: 'tree', 'aria-label': 'Tareas en panal' });
         this.leyenda = atr(el('ul', { className: 'leyenda' }), { part: 'leyenda', 'aria-hidden': 'true' });
-        raiz.append(this.migas, this.mapa, this.leyenda);
+        raiz.append(this.migas, this.mapa, this.leyenda, this.voz);
         this.mapa.addEventListener('keydown', (e) => this.tecla(e));
         this.oye = () => this.luego();
         this.elegido = (e) => { if (e.detail.desde !== 'hexagonos' && e.detail.id !== null) this.asoma(e.detail.id); this.luego(); };
@@ -104,12 +117,14 @@ export class PmHexmap extends HTMLElement {
     connectedCallback() {
         for (const t of ['datos', 'pliega']) this.plan?.addEventListener(t, this.oye);
         this.plan?.addEventListener('elige', this.elegido);
+        this.plan?.addEventListener('muta', this.ajeno);
         this.medidor.observe(this);
         this.luego();
     }
     disconnectedCallback() {
         for (const t of ['datos', 'pliega']) this.plan?.removeEventListener(t, this.oye);
         this.plan?.removeEventListener('elige', this.elegido);
+        this.plan?.removeEventListener('muta', this.ajeno);
         this.medidor.disconnect();
     }
 
@@ -135,6 +150,8 @@ export class PmHexmap extends HTMLElement {
     }
     // que la tarea elegida desde fuera se vea aquí
     asoma(id) {
+        // escondido no se puede pintar: queda apuntado para cuando se enseñe
+        if (!this.clientWidth) { this.porAsomar = id; return; }
         this.pinta();
         const se = () => this.celdas.some((c) => c.id === id);
         const n = this.por?.get(id);
@@ -144,7 +161,7 @@ export class PmHexmap extends HTMLElement {
         if (se()) return;
         Object.assign(this, { camino: [{ foco: null, desde: 0 }], foco: n.padre ?? null });
         this.pinta();
-        for (let mas; !se() && (mas = this.celdas.find((c) => c.mas));) { this.desde = mas.desde; this.pinta(); }
+        for (let mas, i = 0; i < this.por.size && !se() && (mas = this.celdas.find((c) => c.mas)); i++) { this.desde = mas.desde; this.pinta(); }
     }
 
     // --- pintar ---
@@ -168,6 +185,12 @@ export class PmHexmap extends HTMLElement {
         const W = this.clientWidth;
         if (!this.plan || !this.isConnected || !W) return;
         this.anchura = W;
+        if (this.porAsomar !== undefined) {
+            const id = this.porAsomar;
+            this.porAsomar = undefined;
+            this.asoma(id);
+            return;
+        }
         const a = this.plan.arbol;
         const orden = canon(a.nodos.filter((n) => !(a.nace && n.id === a.editando)));
         orden.forEach((n) => { n.estado = estadoLimpio(n.estado); });
@@ -187,19 +210,23 @@ export class PmHexmap extends HTMLElement {
         const lugar = (c) => ({ x: (c.q + c.r / 2 - x0) * w + w * 0.085, y: (c.r - r0) * alto * 0.75 + w * 0.09 });
         const mapaW = (x1 - x0 + 1.17) * w, mapaH = (r1 - r0) * alto * 0.75 + alto + w * 0.18;
 
-        const viejos = new Map([...this.mapa.querySelectorAll('.celda')].map((d) => [d.dataset.id, d.getBoundingClientRect()]));
+        // las celdas se reaprovechan: así una animación en marcha no se corta al repintar
+        const hay = new Map([...this.mapa.querySelectorAll('.celda')].map((d) => [d.dataset.id, d]));
+        const viejos = new Map([...hay].map(([id, d]) => [id, d.getBoundingClientRect()]));
         const conFoco = this.shadowRoot.activeElement?.closest?.('.celda')?.dataset.id;
         const sabe = this.cuenta(orden), sel = this.plan.elegida, porId = new Map(celdas.map((c) => [c.id, c]));
         const rama = (c) => { while (c.nivel > 1) c = porId.get(c.madre); return c; };
         const ramas = celdas.filter((c) => c.nivel === 1).map((c) => c.id);
         // debajo, el territorio de cada rama (con su frontera) y las venas que unen a cada tarea con los suyos
         const suelo = svg('g', {}), venas = svg('g', {}), rayas = svg('g', {}), botones = [];
-        const lienzo = svg('svg', { viewBox: `0 0 ${mapaW} ${mapaH}`, 'aria-hidden': 'true' });
+        // el mismo lienzo siempre: su aparición no se corta al repintar
+        const lienzo = (this.lienzo ||= svg('svg', { 'aria-hidden': 'true' }));
+        atr(lienzo, { viewBox: `0 0 ${mapaW} ${mapaH}` }).replaceChildren();
         lienzo.append(suelo, rayas, venas);
         const en = new Map(celdas.map((c) => [c.q + ',' + c.r, c]));
         const medio = (c) => { const p = lugar(c); return [p.x + w / 2, p.y + alto / 2]; };
         const pico = [[0, -alto / 2], [w / 2, -alto / 4], [w / 2, alto / 4], [0, alto / 2], [-w / 2, alto / 4], [-w / 2, -alto / 4]];
-        const enOrden = [];
+        const enOrden = [], celebra = [];
         const baja = (id) => { enOrden.push(porId.get(id)); celdas.filter((h) => h.madre === id).forEach((h) => baja(h.id)); };
         baja(celdas[0].id);
         for (const c of enOrden) {
@@ -239,10 +266,11 @@ export class PmHexmap extends HTMLElement {
                 // en pequeño no cabe el «3/7»: ya lo dice el llenado. De un grupo sí hace falta saber cuántas guarda
                 ...(madreDeAlgo && w >= 74 ? [el('span', { className: 'cuanto', textContent: `${s.hechas}/${s.total}${grupo ? ' ▾' : ''}` })] : grupo && !c.mas ? [el('span', { className: 'cuanto', textContent: `+${c.dentro.length}` })] : []));
             const lleno = el('span', { className: 'lleno', hidden: !madreDeAlgo });
-            if (madreDeAlgo) lleno.style.height = `${(100 * s.hechas) / s.total}%`;
+            const parte = madreDeAlgo && s.total ? s.hechas / s.total : 0;
+            lleno.style.setProperty('--falta', `${100 * (1 - parte)}%`);
             const hermanas = celdas.filter((h) => h.madre === c.madre);
             const b = atr(el('button', { type: 'button', className: ['hex', CLASE[estado], c.madre === null ? 'centro' : '', grupo ? 'grupo' : ''].filter(Boolean).join(' ') },
-                el('span', { className: 'borde' }), el('span', { className: 'dentro' }, lleno, texto)), {
+                el('span', { className: 'borde' }), el('span', { className: 'dentro' }, lleno, texto), ...(estado === 'te toca' ? [el('span', { className: 'latido' })] : [])), {
                 role: 'treeitem', tabindex: -1, title: nombre, lang: 'es',
                 'aria-level': c.nivel + 1, 'aria-posinset': hermanas.indexOf(c) + 1, 'aria-setsize': hermanas.length,
                 'aria-selected': String(c.id === sel && !c.mas),
@@ -255,8 +283,10 @@ export class PmHexmap extends HTMLElement {
             b.style.setProperty('--letra', `${letra}px`);
             b.style.setProperty('--lineas', w >= 100 && !madreDeAlgo ? 3 : w < 74 && grupo ? 1 : 2);
             b.onclick = () => this.pica(c);
-            const celda = el('div', { className: 'celda' }, b, ...(escondida ? [atr(el('span', { className: 'aviso', textContent: '?' }), { 'aria-hidden': 'true' })] : []));
+            const celda = hay.get(c.id) || el('div', { className: 'celda' });
+            celda.replaceChildren(b, ...(escondida ? [atr(el('span', { className: 'aviso', textContent: '?' }), { 'aria-hidden': 'true' })] : []), ...celda.querySelectorAll(':scope > .efecto'));
             celda.dataset.id = c.id;
+            celebra.push({ c, celda, estado, parte: madreDeAlgo ? parte : undefined, nombre });
             celda.style.cssText = `left:${x}px;top:${y}px`;
             botones.push(celda);
         }
@@ -268,6 +298,7 @@ export class PmHexmap extends HTMLElement {
         parada.firstChild.tabIndex = 0;
         if (conFoco !== undefined) parada.firstChild.focus({ preventScroll: true });
         this.desliza(viejos, botones);
+        this.efectos(celebra, sel);
         this.pintaMigas();
         this.leyenda.replaceChildren(...['te toca', 'en marcha', 'en espera', 'pendiente', 'hecho'].filter((e) => orden.some((n) => n.estado === e)).map((e) =>
             el('li', {}, el('span', { className: 'hex ' + CLASE[e] }, el('span', { className: 'borde' }), el('span', { className: 'dentro' }, el('span', { className: 'txt' }, el('span', { className: 'signo', textContent: SIGNO[e] })))), e)));
@@ -275,7 +306,8 @@ export class PmHexmap extends HTMLElement {
 
     // de donde estaba a donde va
     desliza(viejos, botones) {
-        if (!viejos.size || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+        // recién enseñado (venía oculto) o a medio viaje desde otra vista: no hay de dónde deslizar
+        if (!viejos.size || this.plan.viajando || [...viejos.values()].every((r) => !r.width) || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
         const nuevos = botones.map((d) => [d, d.getBoundingClientRect()]);
         for (const [d, ahora] of nuevos) {
             const antes = viejos.get(d.dataset.id);
@@ -283,6 +315,51 @@ export class PmHexmap extends HTMLElement {
             const dx = antes.left - ahora.left, dy = antes.top - ahora.top;
             if (Math.abs(dx) + Math.abs(dy) > 1) d.animate([{ transform: `translate(${dx}px, ${dy}px)` }, { transform: 'none' }], { duration: 320, easing: 'cubic-bezier(.2,.8,.2,1)' });
         }
+    }
+
+    // lo que se acaba de hacer se celebra donde ha pasado; lo que ha tocado otra persona se señala con su nombre
+    efectos(celdas) {
+        const mueve = !this.plan.viajando && !matchMedia('(prefers-reduced-motion: reduce)').matches;
+        const una = (celda, elemento, pasos, dura, mas) => {
+            celda.append(elemento);
+            const a = elemento.animate(pasos, { duration: dura, easing: 'ease-out', fill: 'both', ...mas });
+            a.finished.then(() => elemento.remove(), () => elemento.remove());
+        };
+        const destello = (celda, clase = '') => una(celda, el('span', { className: 'efecto destello ' + clase }), [{ transform: 'scale(.9)', opacity: 1 }, { transform: 'scale(1.55)', opacity: 0 }], 650);
+        for (const { c, celda, estado, parte } of celdas) {
+            const era = this.estados.get(c.id), habia = this.llenos.get(c.id);
+            if (mueve && era !== undefined && era !== estado && estado === 'hecho') {
+                // el color que tenía se apaga, salta un aro y el ✓ entra de un brinco
+                const eco = el('span', { className: 'efecto eco' });
+                eco.style.background = era === 'te toca' ? 'var(--pm-bar, #d0214f)' : era === 'en marcha' ? 'var(--pm-accent, #2f6fab)' : 'var(--pm-strong, #111)';
+                eco.style.transform = celda.firstChild.style.transform;
+                una(celda, eco, [{ opacity: .7, transform: `scale(${celda.firstChild.style.getPropertyValue('--s')})` }, { opacity: 0, transform: 'scale(.5)' }], 550);
+                destello(celda);
+                celda.querySelector('.signo')?.animate([{ transform: 'scale(0)' }, { transform: 'scale(2.2)', offset: .55 }, { transform: 'none' }], { duration: 560, easing: 'ease-out' });
+            }
+            if (mueve && habia !== undefined && parte !== undefined && habia !== parte) {
+                celda.querySelector('.lleno')?.animate([{ transform: `translateY(${100 * (1 - habia)}%)` }, { transform: `translateY(${100 * (1 - parte)}%)` }], { duration: 750, delay: 180, easing: 'cubic-bezier(.3,1.5,.5,1)', fill: 'backwards' });
+                if (parte > habia) celda.firstChild.animate([{ scale: 1 }, { scale: 1.09 }, { scale: 1 }], { duration: 420, delay: 300 });
+            }
+        }
+        // de otra persona: un aro y su nombre sobre la celda (o sobre el grupo que la guarda), sin mover el foco
+        const dicho = [];
+        // lo primero que llega al abrir no lo ha tocado nadie delante de ti
+        for (const id of this.estados.size ? this.ajenos : []) {
+            const donde = celdas.find((x) => x.c.id === id) || celdas.find((x) => x.c.dentro.includes(id));
+            if (!donde) continue;
+            const suyo = this.plan.historial.filter((e) => String(e.id) === id && e.autor && Date.now() - new Date(e.cuando) < 120000).at(-1);
+            const quien = suyo ? String(suyo.autor) : 'otra persona';
+            donde.celda.querySelectorAll('.quien').forEach((x) => x.remove());
+            if (mueve) destello(donde.celda, 'ajeno');
+            una(donde.celda, atr(el('span', { className: 'efecto quien', textContent: quien }), { 'aria-hidden': 'true' }),
+                mueve ? [{ opacity: 0, transform: 'translateY(8px)' }, { opacity: 1, transform: 'none', offset: .08 }, { opacity: 1, transform: 'none', offset: .85 }, { opacity: 0, transform: 'translateY(-6px)' }] : [{ opacity: 1 }, { opacity: 1 }], 3200);
+            dicho.push(`${quien}: ${this.por.get(id)?.nombre ?? ''}`);
+        }
+        if (dicho.length) this.voz.textContent = dicho.join('. ');
+        this.ajenos.clear();
+        this.estados = new Map(celdas.map((x) => [x.c.id, x.estado]));
+        this.llenos = new Map(celdas.filter((x) => x.parte !== undefined).map((x) => [x.c.id, x.parte]));
     }
 
     pintaMigas() {

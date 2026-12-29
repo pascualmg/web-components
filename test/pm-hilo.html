@@ -284,7 +284,7 @@ prueba('hexágonos: una celda por tarea, con estado en color, signo y nombre; á
 prueba('hexágonos: ir y volver con el botón no pierde lo elegido ni lo plegado', async () => {
   const [p, h] = await hex(); celda(h, 'g').querySelector('button').click(); await tic(); p.pliegaTodo('c');
   boton(p, 'Árbol').click(); cierto(!p.arbol.hidden && h.hidden, 'no vuelve'); igual([p.elegida, p.arbol.plegados.has('c')], ['g', true]); igual(boton(p, 'Árbol').getAttribute('aria-pressed'), 'true');
-  p.despliegaTodo(); boton(p, 'Hexágonos').click(); await tic(); igual(celda(h, 'g').querySelector('button').getAttribute('aria-selected'), 'true');
+  p.despliegaTodo(); boton(p, 'Panal').click(); await tic(); igual(celda(h, 'g').querySelector('button').getAttribute('aria-selected'), 'true');
 });
 prueba('hexágonos: tocar elige y avisa; la barra deja contestar y marcar, como persona', async () => {
   const [p, h] = await hex(); const v = oye(p, 'elige'), m = oye(p, 'muta'); celda(h, 'h').querySelector('button').click();
@@ -316,6 +316,13 @@ prueba('hexágonos: varias raíces tienen un centro común, y los nombres entran
 const lento = new URLSearchParams(location.search).has('lento'), lista = document.getElementById('lista'), cuenta = document.getElementById('cuenta');
 const espera = ms => new Promise(r => setTimeout(r, ms));
 let bien = 0;
+prueba('panal: elegir en el árbol con el panal escondido no cuelga, y al volver la enseña', async () => {
+  const [p, h] = await hex(); p.pliegaTodo('c'); await tic(); boton(p, 'Árbol').click(); p.despliegaTodo(); p.elige('g', 'codigo'); boton(p, 'Panal').click(); await tic(); cierto(celda(h, 'g'), 'no la enseña');
+});
+prueba('panal: cambiar de vista varias veces seguidas no deja restos ni pierde lo elegido', async () => {
+  const [p] = await hex(); p.elige('g', 'codigo'); for (const v of ['Árbol', 'Panal', 'Árbol', 'Panal']) { boton(p, v).click(); await espera(60); }
+  await espera(900); igual([p.elegida, p.viajando, p.capa.children.length, p.vistaHex.hidden], ['g', false, 0, false]);
+});
 for (const [nombre, f] of pruebas) {
   const li = document.createElement('li'), m = document.createElement('b'); m.textContent = '⬢'; li.append(m, nombre); li.className = 'va'; lista.append(li);
   try { banco.innerHTML = ''; await tic(); localStorage.clear(); await f(); bien++; li.className = ''; m.textContent = '✓'; }

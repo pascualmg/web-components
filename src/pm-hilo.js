@@ -9,12 +9,13 @@
 //
 // Por dentro: <pm-tally>, <pm-fold>, <pm-tree>, <pm-timeline> y, al señalar una tarea, una barra con su ruta, su
 // historia y su rama. Con vista="lista" es una lista para tachar (<pm-list>); con vista="hexagonos" el árbol se ve
-// como un mapa de hexágonos (<pm-hexmap>), y arriba hay un botón para ir y volver.
+// como un panal de hexágonos (<pm-hexmap>). Arriba, siempre, «Árbol | Panal»: al cambiar, cada tarea viaja de un sitio al otro
+// (core/viaje.js; con movimiento reducido, un fundido corto).
 // Los datos de partida: dentro de la etiqueta (<pre> con org, listas <ul> u <ol>, texto org, o <script> con JSON, org
 // o markdown; con <pre> y listas se lee también sin JavaScript), src (.json, .org, .md) o .nodos y .data.
 // El JSON puede ser la lista o { nodos, sucesos, org }.
 // Atributos: memoria="clave" (se guarda y se recupera solo; lo guardado gana a los datos de la página) ·
-//   vista="lista" | "hexagonos" · src · max (sucesos a la vista; 30) · tema = noche | papel | terminal · los de <pm-tree>
+//   vista="lista" | "hexagonos" · autor="nombre" (va en la historia; en el panal de otros sale quién ha tocado) · src · max (30) · tema = noche | papel | terminal · los de <pm-tree>
 //   (editable, anadir, compacto, ordenable, comentable, barra, recuerda).
 //
 // API (esperar antes a «await plan.listo»; los errores son PlanError con .codigo):
@@ -43,12 +44,13 @@ import './pm-tally.js';
 import './pm-fold.js';
 import './pm-list.js';
 import './pm-hexmap.js';
+import { foto, viaja } from './core/viaje.js';
 import { canon, compara, leeOrg, escribeOrg, ficha, libre, CORTO, ESTADOS } from './core/plan-org.js';
 import { Memoria, almacenLocal } from './core/memoria.js';
 
 const DEL_ARBOL = ['editable', 'anadir', 'compacto', 'ordenable', 'comentable', 'barra', 'recuerda'];
 const styles = sheet(`
-:host { display: block; container-type: inline-size; color: var(--pm-text, #444); font: 400 16px/1.4 var(--pm-font, system-ui, sans-serif); }
+:host { display: block; position: relative; container-type: inline-size; color: var(--pm-text, #444); font: 400 16px/1.4 var(--pm-font, system-ui, sans-serif); }
 :host([hidden]) { display: none; }
 :host([tema=noche]) { --pm-surface: #1b1922; --pm-text: #c9c7d1; --pm-strong: #f5f3fa; --pm-muted: #9a96a8; --pm-border: #4a4658; --pm-accent: #7cb0ea; --pm-good: #7fc98b; --pm-bar: #f2b84b; --pm-fill: #2a2734; }
 :host([tema=papel]) { --pm-surface: #fbf8ef; --pm-text: #4b4750; --pm-strong: #1d1a22; --pm-muted: #716b78; --pm-border: #cfc8bb; --pm-accent: #2f6fab; --pm-good: #2d7d45; --pm-bar: #d0214f; --pm-fill: #efeadd; }
@@ -63,9 +65,17 @@ pm-tally { flex: 1 1 240px; min-width: 0; }
 pm-fold { flex: none; }
 .paneles { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px 28px; align-items: start; }
 @container (min-width: 720px) { .paneles { grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); } .paneles.ancha { grid-template-columns: minmax(0, 1fr); } }
-.vistas { display: flex; margin-bottom: 8px; border: 1px solid var(--pm-border, #ccc); border-radius: 8px; overflow: hidden; }
-.vistas button { min-height: 42px; padding: 0 14px; font-size: 14px; color: var(--pm-strong, #111); border-radius: 0; }
+.vistas { display: flex; gap: 4px; margin: 0 0 12px; padding: 4px; border: 2px solid var(--pm-border, #ccc); border-radius: 14px; }
+.vistas button { flex: 1; min-height: 44px; display: flex; align-items: center; justify-content: center; gap: 8px; font-size: 15px; font-weight: 700; color: var(--pm-strong, #111); border-radius: 10px; }
 .vistas button[aria-pressed=true] { background: var(--pm-strong, #111); color: var(--pm-surface, #fff); }
+.vistas i { width: 13px; height: 15px; background: currentColor; clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%); }
+.vistas [data-vista=""] i { height: 13px; clip-path: polygon(0 0, 100% 0, 100% 18%, 0 18%, 0 41%, 100% 41%, 100% 59%, 25% 59%, 25% 82%, 100% 82%, 100% 100%, 25% 100%, 25% 41%, 0 41%); }
+.vistas [data-vista=lista] i { height: 13px; clip-path: polygon(0 0, 100% 0, 100% 20%, 0 20%, 0 40%, 100% 40%, 100% 60%, 0 60%, 0 80%, 100% 80%, 100% 100%, 0 100%); }
+@container (min-width: 640px) { .vistas { width: max-content; margin-inline: auto; } .vistas button { flex: none; min-width: 150px; padding: 0 22px; } }
+.capa { position: absolute; inset: 0; pointer-events: none; z-index: 20; }
+.capa i, .capa b { position: absolute; clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%); }
+.capa b { inset: 3px; }
+.capa span { position: absolute; inset: 0 8%; display: grid; place-content: center; text-align: center; overflow: hidden; }
 .propios { flex: 1 1 100%; align-items: center; }
 .propios span { flex: 1 1 100%; color: var(--pm-strong, #111); }
 section { min-width: 0; }
@@ -107,7 +117,7 @@ export class PlanError extends Error {
 }
 
 export class PmHilo extends HTMLElement {
-    static observedAttributes = [...DEL_ARBOL, 'max', 'src', 'vista', 'memoria'];
+    static observedAttributes = [...DEL_ARBOL, 'max', 'src', 'vista', 'memoria', 'autor'];
     // dónde guarda el atributo «memoria»; se cambia para todos (PmHilo.almacen) o para uno (plan.almacen)
     static almacen = almacenLocal;
 
@@ -117,6 +127,7 @@ export class PmHilo extends HTMLElement {
         raiz.adoptedStyleSheets = [styles];
         this.sel = null;
         this.porSembrar = [];
+        this.viaje = [];
         this.foto = [];
         this.listo = new Promise((si) => { this.yaEsta = si; });
 
@@ -153,10 +164,12 @@ export class PmHilo extends HTMLElement {
             this.propios = el('div', { className: 'mandos propios', hidden: true })), { part: 'seleccion', role: 'region', 'aria-label': 'Tarea señalada' });
         this.voz = atr(el('p', { className: 'voz' }), { role: 'status' });
 
+        this.capa = atr(el('div', { className: 'capa' }), { 'aria-hidden': 'true' });
         raiz.append(
-            this.cabecera = atr(el('div', { className: 'cab' }, resumen, this.selector(), pliegue), { part: 'cabecera' }),
+            this.selector(),
+            this.cabecera = atr(el('div', { className: 'cab' }, resumen, pliegue), { part: 'cabecera' }),
             this.rejilla = el('div', { className: 'paneles' }, panel('arbol', 'Tareas', this.arbol), panel('historia', 'Historia', this.linea, this.cuantos)),
-            this.senal, this.pie(), this.voz);
+            this.senal, this.pie(), this.voz, this.capa);
 
         this.arbol.addEventListener('click', (e) => this.toque(e));
         this.arbol.addEventListener('cambio', () => { this.mano = true; });
@@ -189,7 +202,9 @@ export class PmHilo extends HTMLElement {
 
     attributeChangedCallback(nombre, antes, ahora) {
         if (antes === ahora) return;
-        if (nombre === 'vista') { if (this.isConnected) this.ponVista(); return; }
+        if (nombre === 'vista') { if (this.hecho && this.isConnected) this.cambiaVista(); else if (this.isConnected) this.ponVista(); return; }
+        // quién está tocando: va en la historia, y a los demás les sale en el panal
+        if (nombre === 'autor') { this.arbol.autor = ahora; return; }
         if (nombre === 'memoria') {
             // la memoria lleva el pasado: no se mezcla con lo que recordara el árbol
             if (ahora !== null) this.arbol.removeAttribute('recuerda');
@@ -508,14 +523,46 @@ export class PmHilo extends HTMLElement {
         });
         return atr(el('div', { className: 'pie' }, this.estadoMem, el('details', {}, el('summary', { textContent: 'Copiar o descargar' }), el('div', { className: 'llevar' }, ...botones), caja)), { part: 'pie' });
     }
-    // árbol o hexágonos: cambia la vista, no lo elegido ni lo plegado
+    // árbol o panal (y lista, si es como empezó): cambia la vista, no lo elegido ni lo plegado
     selector() {
-        this.botonesVista = [['', 'Árbol'], ['hexagonos', 'Hexágonos']].map(([vista, texto]) => {
-            const b = el('button', { type: 'button', textContent: texto, onclick: () => (vista ? this.setAttribute('vista', vista) : this.removeAttribute('vista')) });
+        this.botonesVista = [['lista', 'Lista'], ['', 'Árbol'], ['hexagonos', 'Panal']].map(([vista, texto]) => {
+            const b = el('button', { type: 'button', onclick: () => (vista ? this.setAttribute('vista', vista) : this.removeAttribute('vista')) }, atr(el('i'), { 'aria-hidden': 'true' }), texto);
             b.dataset.vista = vista;
+            b.hidden = vista === 'lista';
             return b;
         });
         return atr(el('div', { className: 'vistas' }, ...this.botonesVista), { role: 'group', 'aria-label': 'Vista', part: 'vistas' });
+    }
+    enseñada() {
+        if (this.vistaLista && !this.vistaLista.hidden) return { tipo: 'lista', raiz: this.vistaLista.shadowRoot, el: this.vistaLista };
+        if (this.vistaHex && !this.vistaHex.hidden) return { tipo: 'panal', raiz: this.vistaHex.shadowRoot, el: this.vistaHex };
+        return { tipo: 'arbol', raiz: this.arbol.shadowRoot, el: this.arbol };
+    }
+    // cada tarea viaja desde su sitio en una vista hasta el de la otra; pulsar a mitad sale desde donde iba cada una
+    cambiaVista() {
+        const quieto = matchMedia('(prefers-reduced-motion: reduce)').matches;
+        const antes = quieto ? null : foto(this.enseñada());
+        this.viaje.forEach((a) => a.cancel());
+        this.viaje = [];
+        this.capa.replaceChildren();
+        this.viajando = true;
+        this.ponVista();
+        const ahora = this.enseñada();
+        if (ahora.tipo !== 'arbol') ahora.el.pinta();
+        const funde = (e, delay, duration = 320) => e && this.viaje.push(e.animate([{ opacity: 0 }, { opacity: 1 }], { duration, delay, fill: 'backwards' }));
+        if (quieto) funde(ahora.el, 0, 120);
+        else {
+            const madres = new Map(this.arbol.nodos.map((n) => [n.id, n.padre ?? null]));
+            // en el panal, con varias raíces hay un centro común que hace de madre de todas
+            const madre = (id) => (madres.has(id) ? madres.get(id) : null);
+            this.viaje = viaja(antes, foto(ahora), { madre, capa: this.capa });
+            // lo que no es tarea (territorios, rayas, contadores) entra cuando ya van llegando
+            const adornos = { panal: 'svg, .leyenda, .migas', arbol: '.k, .lado, .p, .barra, .quien, .det', lista: 'h3, form, .cuenta, .como, .pie' }[ahora.tipo];
+            // solo los que se ven: en un árbol grande hay cientos
+            [...ahora.raiz.querySelectorAll(adornos)].filter((e) => { const r = e.getBoundingClientRect(); return r.height && r.bottom > 0 && r.top < innerHeight; }).slice(0, 60).forEach((e) => funde(e, 250, 420));
+        }
+        const este = this.viaje;
+        Promise.allSettled(este.map((a) => a.finished)).then(() => { if (este === this.viaje) { this.viajando = false; this.viaje = []; } });
     }
     // vista="lista": la misma memoria y la misma API, enseñadas como una lista para tachar
     ponVista() {
@@ -538,7 +585,11 @@ export class PmHilo extends HTMLElement {
         this.arbol.hidden = hex;
         this.rejilla.classList.toggle('ancha', hex);
         if (hex) this.panel('arbol', true);
-        this.botonesVista.forEach((b) => b.setAttribute('aria-pressed', String((b.dataset.vista === 'hexagonos') === hex)));
+        const vista = lista ? 'lista' : hex ? 'hexagonos' : '';
+        this.botonesVista.forEach((b) => {
+            b.setAttribute('aria-pressed', String(b.dataset.vista === vista));
+            if (lista && b.dataset.vista === 'lista') b.hidden = false;
+        });
         this.barra();
     }
 
