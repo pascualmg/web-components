@@ -321,7 +321,7 @@ prueba('panal: elegir en el árbol con el panal escondido no cuelga, y al volver
 });
 prueba('panal: cambiar de vista varias veces seguidas no deja restos ni pierde lo elegido', async () => {
   const [p] = await hex(); p.elige('g', 'codigo'); for (const v of ['Árbol', 'Panal', 'Árbol', 'Panal']) { boton(p, v).click(); await espera(60); }
-  await espera(900); igual([p.elegida, p.viajando, p.capa.children.length, p.vistaHex.hidden], ['g', false, 0, false]);
+  for (let i = 0; i < 40 && p.viajando; i++) await espera(100); igual([p.elegida, p.viajando, p.capa.children.length, p.vistaHex.hidden], ['g', false, 0, false]);
 });
 for (const [nombre, f] of pruebas) {
   const li = document.createElement('li'), m = document.createElement('b'); m.textContent = '⬢'; li.append(m, nombre); li.className = 'va'; lista.append(li);
