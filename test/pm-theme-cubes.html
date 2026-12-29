@@ -1,0 +1,28 @@
+<!doctype html><meta charset="utf-8"><title>pm-theme-cubes: pruebas</title>
+<pre id="r"></pre>
+<script type="module">
+import '../src/pm-theme-cubes.js';
+import { themeNames } from '../src/core/themes.js';
+const mal = []; let bien = 0;
+const igual = (que, a, b) => (JSON.stringify(a) === JSON.stringify(b) ? bien++ : mal.push(`${que}: ${JSON.stringify(a)} y se esperaba ${JSON.stringify(b)}`));
+const raiz = document.documentElement, pon = (h) => { const d = document.createElement('div'); d.innerHTML = h; document.body.append(d); return d.firstElementChild; };
+const radios = (c) => [...c.shadowRoot.querySelectorAll('input')];
+localStorage.clear();
+const uno = pon('<pm-theme-cubes default="selene" storage="t1"></pm-theme-cubes>');
+igual('un cubo por tema', radios(uno).map((r) => r.value), themeNames);
+igual('empieza en el de fábrica', [raiz.dataset.pmTheme, radios(uno).filter((r) => r.checked).map((r) => r.value)], ['selene', ['selene']]);
+igual('sin elegir no guarda nada', localStorage.getItem('t1'), null);
+igual('cada cubo tiene nombre', radios(uno).every((r) => r.getAttribute('aria-label')), true);
+let aviso; uno.addEventListener('pm-theme-change', (e) => { aviso = e.detail.theme; });
+const otro = themeNames.at(-1);
+radios(uno).find((r) => r.value === otro).click();
+igual('un toque pone, avisa y guarda', [raiz.dataset.pmTheme, aviso, localStorage.getItem('t1')], [otro, otro, otro]);
+uno.remove();
+igual('lo recuerda', pon('<pm-theme-cubes default="selene" storage="t1"></pm-theme-cubes>').theme, otro);
+localStorage.setItem('t1', 'no-existe');
+igual('si guardaba uno que ya no está, el de fábrica', pon('<pm-theme-cubes default="selene" storage="t1"></pm-theme-cubes>').theme, 'selene');
+igual('solo los pedidos, en su orden', radios(pon('<pm-theme-cubes temas="solarized-light nada selene" storage=""></pm-theme-cubes>')).map((r) => r.value), ['solarized-light', 'selene']);
+localStorage.clear();
+document.getElementById('r').textContent = [`${bien} bien, ${mal.length} mal`, ...mal].join('\n');
+window.resultado = { bien, mal: mal.length, fallos: mal };
+</script>

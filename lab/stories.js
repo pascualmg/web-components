@@ -232,4 +232,11 @@ export const stories = [
         about: 'Botón que rota entre los temas y recuerda el elegido. Aquí, en línea.',
         attrs: { inline: true },
     },
+    {
+        tag: 'pm-theme-cubes',
+        file: 'pm-theme-cubes.js',
+        nombre: 'Temas en cubos',
+        about: 'Todos los temas a la vista, un cubo por tema. Se elige con un toque y se recuerda.',
+        attrs: {},
+    },
 ];

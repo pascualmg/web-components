@@ -8,6 +8,7 @@ export { PmFaces } from './pm-faces.js';
 export { PmLatestPosts } from './pm-latest-posts.js';
 export { PmChat } from './pm-chat.js';
 export { PmThemeToggle } from './pm-theme-toggle.js';
+export { PmThemeCubes } from './pm-theme-cubes.js';
 export { PmReader } from './pm-reader.js';
 export { PmShare } from './pm-share.js';
 export { PmRepos } from './pm-repos.js';
