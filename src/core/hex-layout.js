@@ -97,7 +97,8 @@ export function coloca(nodos, { foco = null, desde = 0, plegados = new Set(), an
 
         // si alguien se queda sin sitio, se prueba otra vez guardando más las distancias con las familias que aún han de crecer
         let atasco = null;
-        for (const aire of [0, 1, 3]) {
+        // primero con las familias grandes por delante; si no, por orden
+        for (const [aire, grandes] of [[0, false], [1, false], [3, false], [0, true], [1, true], [3, true], [8, false]]) {
         const ocupadas = new Map([['0,0', c]]);
         lista.forEach((x) => { delete x.q; delete x.r; });
         Object.assign(c, { q: 0, r: 0 });
@@ -105,7 +106,7 @@ export function coloca(nodos, { foco = null, desde = 0, plegados = new Set(), an
         const estorba = (s, m) => VECINAS.filter(([dq, dr]) => { const v = ocupadas.get(llave(s.q + dq, s.r + dr)); return v && v !== m && v !== c && v.visibles.some((h) => h.q === undefined); }).length;
         atasco = null;
         // por turnos, la primera de cada familia, luego la segunda...: así ninguna se come el sitio de las demás
-        const turno = lista.slice(1).sort((a, b) => a.nivel - b.nivel || a.madre.visibles.indexOf(a) - b.madre.visibles.indexOf(b));
+        const turno = lista.slice(1).sort((a, b) => a.nivel - b.nivel || (grandes && a.nivel > 1 ? b.madre.visibles.length - a.madre.visibles.length : 0) || a.madre.visibles.indexOf(a) - b.madre.visibles.indexOf(b));
         for (const x of turno) {
             const m = x.madre;
             abre(x, ...x.abanico);

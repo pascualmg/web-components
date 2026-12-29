@@ -222,14 +222,20 @@ export class PmHexmap extends HTMLElement {
                 const [jx, jy] = medio(porId.get(c.junto));
                 venas.append(svg('line', { class: 'vena', x1: jx, y1: jy, x2: cx, y2: cy }));
             }
-            const estado = c.mas ? (dentro.some((d) => d.estado === 'te toca') ? 'te toca' : dentro.every((d) => d.estado === 'hecho') ? 'hecho' : 'pendiente') : n ? n.estado : s.hechas === s.total && orden.length ? 'hecho' : 'pendiente';
+            let estado = c.mas ? (dentro.some((d) => d.estado === 'te toca') ? 'te toca' : dentro.every((d) => d.estado === 'hecho') ? 'hecho' : 'pendiente') : n ? n.estado : s.hechas === s.total && orden.length ? 'hecho' : 'pendiente';
             const nombre = c.mas ? `+${c.mas.length} más` : n ? n.nombre || 'Sin nombre' : 'Todo';
             const madreDeAlgo = !c.mas && (c.hijas > 0 || (c.id === TODO && orden.length > 0));
             const grupo = c.dentro.length > 0;
+            // una madre con todo lo suyo hecho está hecha, aunque nadie la haya tachado
+            if (madreDeAlgo && s.hechas === s.total && estado !== 'te toca') estado = 'hecho';
+            const letra = w >= 100 ? 14 : w >= 74 ? 12.5 : 11;
+            // una palabra que no cabe se corta con guion, no por donde caiga
+            const cabe = Math.max(5, Math.floor((w * 0.86) / (letra * 0.6)));
+            const escrito = nombre.split(' ').map((p) => (p.length > cabe ? p.slice(0, cabe - 1) + '\u00AD' + p.slice(cabe - 1) : p)).join(' ');
             const escondida = grupo && !c.mas && dentro.some((d) => d.estado === 'te toca');
             const texto = el('span', { className: 'txt' },
                 atr(el('span', { className: 'signo', textContent: SIGNO[estado] }), { 'aria-hidden': 'true' }),
-                el('span', { className: 'nombre', textContent: nombre }),
+                el('span', { className: 'nombre', textContent: escrito }),
                 // en pequeño no cabe el «3/7»: ya lo dice el llenado. De un grupo sí hace falta saber cuántas guarda
                 ...(madreDeAlgo && w >= 74 ? [el('span', { className: 'cuanto', textContent: `${s.hechas}/${s.total}${grupo ? ' ▾' : ''}` })] : grupo && !c.mas ? [el('span', { className: 'cuanto', textContent: `+${c.dentro.length}` })] : []));
             const lleno = el('span', { className: 'lleno', hidden: !madreDeAlgo });
@@ -246,7 +252,7 @@ export class PmHexmap extends HTMLElement {
             const nivel = Math.min(3, c.nivel);
             b.style.setProperty('--s', [1.03, 0.95, 0.87, 0.8][nivel]);
             b.style.setProperty('--n', [1, 1, 0.72, 0.5][nivel]);
-            b.style.setProperty('--letra', `${w >= 100 ? 14 : w >= 74 ? 12.5 : 11}px`);
+            b.style.setProperty('--letra', `${letra}px`);
             b.style.setProperty('--lineas', w >= 100 && !madreDeAlgo ? 3 : w < 74 && grupo ? 1 : 2);
             b.onclick = () => this.pica(c);
             const celda = el('div', { className: 'celda' }, b, ...(escondida ? [atr(el('span', { className: 'aviso', textContent: '?' }), { 'aria-hidden': 'true' })] : []));
