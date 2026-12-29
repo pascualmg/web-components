@@ -60,7 +60,6 @@
   .ventana > header .hex:nth-child(3) { background: var(--pm-good); }
   .ventana > header span:last-child { margin-left: 8px; }
   .ventana .dentro { padding: 14px 14px 18px; --pm-font: var(--pm-mono); font-size: 14px; }
-  .ventana pm-tree { font-size: 14px; }
   .ventana h3 { margin: 18px 0 8px; padding-top: 14px; border-top: 2px dashed var(--pm-border); font-size: 12px; letter-spacing: .12em; text-transform: uppercase; color: var(--pm-accent-2); }
 
   /* escríbelo como lista */
@@ -123,7 +122,6 @@
 <header class="alto">
   <a class="marca" href="#"><span class="hex"></span>web-components</a>
   <nav>
-    <a href="#arbol">El árbol</a>
     <a href="#piezas">Las piezas</a>
     <a href="https://github.com/pascualmg/web-components">GitHub ↗</a>
   </nav>
@@ -138,48 +136,20 @@
         <h1>Piezas de web que se <em>pegan</em> y funcionan.</h1>
         <p class="entradilla">Web Components nacidos en proyectos de verdad. Una línea desde el CDN y van en cualquier página: un blog, un Symfony, un HTML suelto o un artifact de Claude.</p>
         <div class="pega"><pre id="pega"></pre><button class="btn" type="button" data-copia="pega">Copiar</button></div>
-        <div class="botones"><a class="btn lleno" href="#piezas">Ver las piezas</a><a class="btn" href="#arbol">El árbol, a fondo</a></div>
+        <div class="botones"><a class="btn lleno" href="#piezas">Ver las piezas</a></div>
       </div>
       <div class="ventana">
-        <header><span class="hex"></span><span class="hex"></span><span class="hex"></span><span>tócalo: contesta, ordena, añade</span></header>
+        <header><span class="hex"></span><span class="hex"></span><span class="hex"></span><span>tócalo: cambia de tema, compártelo</span></header>
         <div class="dentro">
-          <pm-tree id="demo" compacto barra anadir comentable></pm-tree>
-          <h3>lo que va pasando</h3>
-          <pm-timeline de="demo" max="5"></pm-timeline>
+          <pm-card icon="🧗" heading="El arnés, primero" href="https://pascualmg.dev/blog">Antes de tocar una línea, todo corriendo en local.</pm-card>
+          <h3>el tema que más te guste</h3>
+          <pm-theme-cubes storage="pm-lab-theme"></pm-theme-cubes>
+          <h3>y a compartirlo</h3>
+          <pm-share url="https://pascualmg.github.io/web-components/lab/" text="Web Components sin framework ni build"></pm-share>
         </div>
       </div>
     </div>
   </div>
-
-  <section class="seccion" id="arbol">
-    <h2>Escríbelo como una lista y ya es un árbol</h2>
-    <p>Vale el <code>.org</code> de Emacs o una lista de markdown. <code>DONE</code>, <code>NEXT</code>, <code>WAITING</code> y <code>TOCA</code> pintan el estado. Cambia el texto y mira.</p>
-    <div class="dos">
-      <textarea id="org" aria-label="El árbol escrito como lista org" spellcheck="false"></textarea>
-      <div class="lienzo"><pm-tree id="escrito" compacto barra></pm-tree></div>
-    </div>
-  </section>
-
-  <section class="seccion">
-    <h2>Se entera de todo</h2>
-    <p>No guarda nada por su cuenta: avisa, y tú decides dónde va.</p>
-    <div class="tres">
-      <div class="nota"><h3>Eventos de siempre</h3><p>Cada toque sale como evento, con la lista entera ya cambiada.</p>
-<pre>arbol.addEventListener('cambio', e =&gt; {
-  guarda(e.detail.nodos);
-});</pre></div>
-      <div class="nota"><h3>Flujos para RxJS</h3><p>Los que se apuntan tarde reciben antes lo que ya había pasado.</p>
-<pre>from(arbol.toca$).subscribe(avisa);
-from(arbol.eventos$).pipe(
-  filter(e =&gt; e.tipo === 'respuesta'),
-).subscribe(apunta);</pre></div>
-      <div class="nota"><h3>En un artifact de Claude</h3><p>Contestas desde el móvil y tu sesión se entera. Guarda en la base del artifact.</p>
-<pre>&lt;pm-tree-claude&gt;
-  &lt;pm-tree compacto barra
-    anadir comentable&gt;&lt;/pm-tree&gt;
-&lt;/pm-tree-claude&gt;</pre></div>
-    </div>
-  </section>
 
   <section class="seccion" id="piezas">
     <h2>Las piezas</h2>

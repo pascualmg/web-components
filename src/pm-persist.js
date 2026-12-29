@@ -1,6 +1,6 @@
 // <pm-persist>: le da memoria a otro componente. Lo envuelve y ya está: ninguno de los dos sabe nada del otro.
 //
-//   <pm-persist clave="mudanza"><pm-tree editable>…</pm-tree></pm-persist>
+//   <pm-persist clave="borrador" prop="value"><textarea>…</textarea></pm-persist>
 //
 // 1. Al pintarse, el componente trae su estado de partida. No se guarda nada.
 // 2. Cuando el usuario cambia algo, se guarda el estado nuevo en el navegador (localStorage), con la huella del de partida.

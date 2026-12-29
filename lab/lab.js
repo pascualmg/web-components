@@ -3,7 +3,7 @@
 import '../src/index.js';
 import { themes, themeNames, applyTheme } from '../src/core/themes.js';
 import { ensureTokens } from '../src/core/dom.js';
-import { stories, dia } from './stories.js';
+import { stories } from './stories.js';
 
 ensureTokens();
 const $ = (id) => document.getElementById(id);
@@ -20,7 +20,7 @@ const nodo = (tag, atributos = {}, ...hijos) => {
 
 // Los snippets apuntan a la versión publicada, no a lo último que haya en main.
 let CDN = 'https://cdn.jsdelivr.net/gh/pascualmg/web-components@main/src';
-const pega = () => `<script type="module"\n  src="${CDN}/pm-tree.js"></scr` + `ipt>\n\n<pm-tree compacto barra src="plan.org"></pm-tree>`;
+const pega = () => `<script type="module"\n  src="${CDN}/pm-card.js"></scr` + `ipt>\n\n<pm-card icon="🧗" heading="El arnés, primero" href="/mi-post">\n    Antes de tocar una línea, todo corriendo en local.\n</pm-card>`;
 $('pega').textContent = pega();
 fetch('../package.json').then((r) => r.json()).then(({ version }) => {
     CDN = CDN.replace('@main', '@v' + version);
@@ -70,30 +70,6 @@ async function copia(boton, texto) {
     setTimeout(() => { boton.textContent = antes; }, 1800);
 }
 document.querySelectorAll('[data-copia]').forEach((b) => b.addEventListener('click', () => copia(b, $(b.dataset.copia).textContent)));
-
-// --- portada ---
-const demo = $('demo');
-demo.nodos = structuredClone(dia);
-const hace = (min) => Date.now() - min * 60000;
-[
-    { cuando: hace(190), texto: 'El portfolio nuevo es la portada', id: 'web', a: 'hecho', tipo: 'nota' },
-    { cuando: hace(35), tipo: 'estado', nombre: 'línea de tiempo', id: 'linea', a: 'hecho' },
-].forEach((e) => demo.anota(e));
-
-const HUERTA = `* la huerta
-** DONE preparar la tierra
-** NEXT semilleros :@ana:
-** WAITING que pasen las heladas
-** TOCA elegir los tomates
-- [ ] cherry
-- [ ] raf
-* el riego
-** TODO mirar el goteo`;
-const org = $('org');
-const deTexto = () => { $('escrito').nodos = customElements.get('pm-tree').desdeTexto(org.value); };
-org.value = HUERTA;
-org.addEventListener('input', deTexto);
-deTexto();
 
 // la galería: cada pieza funcionando, con su atajo al banco y su snippet
 const recorte = new ResizeObserver((es) => es.forEach(({ target }) => {
